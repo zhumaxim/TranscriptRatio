@@ -25,6 +25,9 @@ benchmarks/*_raw.csv
 # R auto-generated plot junk
 Rplots.pdf
 
+# Temporary scratch / probe scripts (not for repo)
+.trash/
+
 # Figures are regenerable from scripts
 *.png
 !docs/**/*.png
