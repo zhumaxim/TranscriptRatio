@@ -1,0 +1,7 @@
+held_out	n_train	n_test	lrt_p	delta_aic	delta_cindex
+KIRC	2805	526	1	-2	0
+LUAD	2822	498	1	-2	0
+KIRP	3047	284	1	-2	0
+LUSC	2837	489	1	-2	0
+STAD	2921	387	1	-2	0
+BRCA	2243	1072	1	-2	0
