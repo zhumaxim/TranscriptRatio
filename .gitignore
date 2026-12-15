@@ -1,0 +1,42 @@
+# R / RStudio
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+
+# Packaged artifacts
+*.tar.gz
+*.Rcheck/
+TranscriptRatio_*.zip
+
+# Large data outputs (never commit multi-GB matrices or their extractions)
+phase3/phase3_target_matrix.rds
+phase3/*.rds
+benchmarks/*.rds
+*.rds
+*.rda
+
+# Benchmark intermediate CSVs (regenerable; keep summaries in reports)
+benchmarks/sim_results_*.csv
+benchmarks/probe_*.csv
+benchmarks/*_raw.csv
+
+# R auto-generated plot junk
+Rplots.pdf
+
+# Figures are regenerable from scripts
+*.png
+!docs/**/*.png
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets — never commit
+*.pem
+*.key
+.env
+credentials*
+gh_token*

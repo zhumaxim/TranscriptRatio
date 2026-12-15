@@ -1,0 +1,31 @@
+Package: TranscriptRatio
+Type: Package
+Title: Proportion-Based Analysis of Transcript Switching in Cancer
+Version: 0.0.9000
+Authors@R: person("Maxim", "Zhu", role = c("aut", "cre"),
+    email = "zhu.maxim@gmail.com")
+Description: A framework to detect and quantify transcript proportion
+    reprogramming ("transcript switching") independent of gene-level
+    expression change. Provides composition-data (CLR/ILR) transformed
+    ratio testing, transcript correlation-structure clustering, and
+    incremental prognostic modeling, with chunked extraction from large
+    Xena TcgaTargetGtex RSEM isoform TPM matrices.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports:
+    data.table,
+    matrixStats,
+    limma,
+    stats,
+    methods,
+    survival,
+    ggplot2,
+    scales
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
+RoxygenNote: 7.3.2
+Config/testthat/edition: 3

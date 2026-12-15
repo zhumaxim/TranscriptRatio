@@ -1,0 +1,6 @@
+method,fdr_null,power_act,power_pass,n_null,n_active,n_passive
+TranscriptRatio,0.05875,,,2400,0,0
+edgeR_QLF,0.0520833333333333,,,2400,0,0
+DESeq2,0.0583333333333333,,,2400,0,0
+DRIMSeq,0.065,,,2400,0,0
+DEXSeq_FLX,0.0570833333333333,,,2400,0,0
