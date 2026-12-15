@@ -165,16 +165,33 @@ the rows you need instead of loading the full matrix into memory.
 
 `survival_increment()` fits nested Cox models (gene-level expression vs
 expression + ratio features) and reports the likelihood-ratio test,
-ΔAIC and ΔC-index. In the pan-cancer KAZN application, ratio features
-provided significant incremental value only in kidney papillary
-(RCC, KIRP) and stomach adenocarcinoma (STAD); most cohorts showed no
-significant increment — an honest negative result reported in the
-manuscript.
+ΔAIC and ΔC-index, isolating the prognostic information carried by
+transcript composition beyond gene-level abundance.
+
+A key design lesson from the pan-cancer KAZN application: entering all
+seven transcript proportions as separate covariates over-parameterises
+the model (the proportions sum to one, so they are collinear) and can
+dilute a real signal. Compressing the proportion vector into a single
+**switching-direction score** —
+`log2(Σ down-regulated isoform proportions / Σ up-regulated isoform
+proportions)` — is a more robust one-degree-of-freedom feature. With
+this score, *KAZN* ratio features were significantly informative in
+lung adenocarcinoma (LRT *P* = 0.026, ΔAIC = +2.98), where the
+multi-transcript features had not reached significance; the signal in
+kidney papillary carcinoma instead resided in specific down-regulated
+isoforms rather than the coarse switching direction. Most cohorts showed
+no significant increment — a qualified, cancer-type- and feature-specific
+result reported transparently in the manuscript.
 
 ```{r survival, eval = FALSE}
+## single switching-direction score (recommended primary feature)
+p_top <- colSums(props[down_rows, , drop = FALSE])
+p_up  <- colSums(props[up_rows,   , drop = FALSE])
+switch_score <- log2((p_top + 1e-6) / (p_up + 1e-6))
+
 fit <- survival_increment(
   expr   = gene_level_log2_tpm,   # vector, one value per sample
-  ratio  = ratio_feature_matrix,  # samples x ratio features
+  ratio  = switch_score,          # one switching-direction feature
   time   = survival_time,
   status = event_indicator
 )

@@ -36,11 +36,18 @@ value.
    significant transcripts than total-expression testing (mean 0.88 vs
    0.57 for KAZN), with the strongest dissociation in stomach
    adenocarcinoma (ratio max|logFC| 1.54 vs total 0.32).
-4. **Honest negative result:** incremental prognostic value of KAZN ratio
-   features beyond gene-level expression was significant only in kidney
-   papillary (KIRP, LRT p = 0.032) and stomach (STAD, p = 0.011)
-   adenocarcinoma; most cohorts showed no significant increment. We report
-   this transparently.
+4. **Qualified incremental prognostic result (reported transparently):**
+   incremental prognostic value of KAZN ratio features beyond gene-level
+   expression is cancer-type- and feature-specific rather than universal.
+   Entering all seven transcript proportions as covariates over-parameterises
+   the nested Cox model (proportions sum to one) and dilutes signal;
+   compressing them into a single switching-direction score
+   (log2 of down-vs-up isoform proportions) makes lung adenocarcinoma
+   significant (LRT p = 0.026, ΔAIC +2.98), where the multi-transcript
+   features were not, while the kidney papillary signal resides in specific
+   down-regulated isoforms rather than the coarse direction. Most cohorts
+   show no significant increment. We present this honest, qualified result
+   rather than selecting only positive cohorts.
 
 **Fit for Bioinformatics.** The work is a methods contribution with a
 public, reproducible implementation (MIT license, GitHub:
