@@ -1,7 +1,7 @@
 Package: TranscriptRatio
 Type: Package
 Title: Proportion-Based Analysis of Transcript Switching in Cancer
-Version: 0.0.9000
+Version: 0.1.0
 Authors@R: person("Maxim", "Zhu", role = c("aut", "cre"),
     email = "zhu.maxim@gmail.com")
 Description: A framework to detect and quantify transcript proportion
