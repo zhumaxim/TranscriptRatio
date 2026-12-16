@@ -1,69 +1,91 @@
-## Empirical negative-control gene set: randomly sample multi-transcript genes
-## from the 15 GB Xena TPM matrix, stream-extract their transcripts, and run
-## TranscriptRatio tumour-vs-normal to see if the significant fraction is near
-## nominal FDR (i.e. these genes are NOT expected to switch, so a well-calibrated
-## test should report few significant transcripts).
-suppressMessages({library(data.table); library(TranscriptRatio)})
+## Empirical negative-control gene set v2 (fixed):
+##  - no package dependency (was the suspected cause of the earlier 3-gene artifact)
+##  - per-gene hit counts logged so missing genes are visible
+##  - single header read via fread(skip=) instead of the gzfile hack
+##  - streaming line-by-line scan of the 15 GB TPM matrix
+suppressMessages(library(data.table))
 
-tpm_file <- "D:/20261112_bak/0916/tcga_rsem_isoform_tpm"
-out_rds  <- "D:/maxim/TranscriptRatio/benchmarks/negctl_random_matrix.rds"
+tpm_file  <- "D:/20261112_bak/0916/tcga_rsem_isoform_tpm"
+tx2gene_f <- "D:/20261112_bak/0916/tx2gene_gencode_v26.tsv"
+out_rds   <- "D:/maxim/TranscriptRatio/benchmarks/negctl_random_matrix.rds"
+log_f     <- "D:/maxim/TranscriptRatio/benchmarks/negctl_extract_v2.log"
+logln <- function(...) { s <- paste0(..., "\n"); cat(s); cat(s, file = log_f, append = TRUE) }
+
+if (file.exists(out_rds)) file.remove(out_rds)
+
+## ---- sample 30 multi-transcript genes (seed fixed for reproducibility) ----
 set.seed(20261216)
-
-## --- we need a tx->gene map to define "multi-transcript genes". Use the
-## tx2gene_gencode_v26.tsv if present, else fall back to ENST prefix grouping.
-tx2gene <- "D:/20261112_bak/0916/tx2gene_gencode_v26.tsv"
-if (!file.exists(tx2gene)) stop("tx2gene map not found")
-t2g <- fread(tx2gene, header = FALSE)
+t2g <- fread(tx2gene_f, header = FALSE)
 setnames(t2g, c("tx", "gene"))
 t2g$tx_base <- sub("\\..*$", "", t2g$tx)
-cat("tx2gene rows:", nrow(t2g), "\n")
-
-## --- count transcripts per gene from the map (proxy for matrix composition) ---
 tx_per_gene <- t2g[, .N, by = gene]
 multi <- tx_per_gene[tx_per_gene$N >= 2 & tx_per_gene$N <= 40, gene]
-cat("multi-transcript genes in map:", length(multi), "\n")
+sample_genes <- sample(multi, 30)
+target_tx <- unique(sub("\\..*$", "", t2g[gene %in% sample_genes, tx]))
+logln("tx2gene rows:", nrow(t2g), "| multi genes:", length(multi),
+      "| sampled:", length(sample_genes), "| target tx:", length(target_tx))
 
-## --- sample 30 random genes ---
-n_sample <- 30
-sample_genes <- sample(multi, n_sample)
-cat("sampled", n_sample, "genes\n")
-
-## --- stream the 15 GB matrix, keep rows whose tx maps to a sampled gene ---
-target_tx <- t2g[gene %in% sample_genes, tx_base]
-target_set <- as.character(unique(target_tx))
-cat("target transcripts to find:", length(target_set), "\n")
-
-con <- file(tpm_file, "r")
-readLines(con, n = 1)  # header
-chunk <- 20000L
-keep <- list()
+## ---- stream the 15 GB matrix, keep rows whose tx maps to a sampled gene ----
+target_set <- as.character(unique(sub("\\..*$", "", target_tx)))
+keep <- vector("list", 16384L); nk <- 0L
 scanned <- 0L
+con <- file(tpm_file, "r")
 repeat {
-  lines <- readLines(con, n = chunk)
+  lines <- readLines(con, n = 20000L)
   if (length(lines) == 0) break
   scanned <- scanned + length(lines)
   rid <- sub("\t.*$", "", lines)
-  rid_base <- sub("\\..*$", "", rid)
-  hit <- which(rid_base %in% target_set)
-  if (length(hit) > 0) keep[[length(keep) + 1L]] <- lines[hit]
-  if (scanned %% 500000 == 0) cat("scanned", scanned, "; kept", length(unlist(keep)), "\n")
+  hit <- which(sub("\\..*$", "", rid) %in% target_set)
+  if (length(hit) > 0) {
+    nk <- nk + 1L
+    keep[[nk]] <- lines[hit]
+  }
+  if (scanned %% 2000000 == 0) {
+    kept <- sum(vapply(seq_len(nk), length, 0L))
+    logln("scanned", scanned, "; kept rows so far:", kept)
+  }
 }
 close(con)
-cat("total scanned:", scanned, "; kept:", length(unlist(keep)), "\n")
-if (length(keep) == 0) stop("no rows found")
+kept_rows <- unlist(keep[seq_len(nk)])
+logln("scan done. rows scanned:", scanned, "; kept rows:", length(kept_rows))
+if (length(kept_rows) < 30) {
+  logln("ERROR: only", length(kept_rows), "rows kept - matching broken, abort")
+  quit(status = 1)
+}
 
-dt <- fread(text = paste(unlist(keep), collapse = "\n"), sep = "\t",
+## ---- per-gene hit counts (diagnostic) ----
+rid_hit <- sub("\t.*$", "", kept_rows)
+rid_base <- sub("\\..*$", "", rid_hit)
+per_tx <- data.table(tx_base = rid_base, n = 1L)
+per_tx <- merge(per_tx, unique(t2g[, .(tx_base, gene)]), by = "tx_base", all.x = TRUE)
+per_gene <- per_tx[, .(n = sum(n)), by = gene]
+setorder(per_gene, -n)
+missing <- setdiff(sample_genes, per_gene$gene)
+logln("per-gene hit counts:")
+print(per_gene)
+logln("genes with ZERO hits:", length(missing), "->", paste(missing, collapse = ", "))
+
+## ---- assemble matrix + header in one pass ----
+logln("reading header via readLines ...")
+con2 <- file(tpm_file, "r")
+colnames_mat <- strsplit(readLines(con2, n = 1), "\t", fixed = TRUE)[[1]][-1]
+close(con2)
+logln("header cols:", length(colnames_mat))
+logln("fread kept rows ...")
+dt <- fread(text = paste(kept_rows, collapse = "\n"), sep = "\t",
             header = FALSE, showProgress = FALSE)
-hdr <- strsplit(readLines(gzfile(tpm_file, "rt"), n = 1), "\t", fixed = TRUE)[[1]]
-## header may be long; rebuild colnames from first kept line is unreliable,
-## so re-read header properly:
-con2 <- file(tpm_file, "r"); h <- strsplit(readLines(con2, n = 1), "\t", fixed = TRUE)[[1]]; close(con2)
+if (ncol(dt) - 1L != length(colnames_mat)) {
+  logln("ERROR: col mismatch dt=", ncol(dt) - 1L, " vs hdr=", length(colnames_mat))
+  quit(status = 1)
+}
 mat <- as.matrix(dt[, -1, with = FALSE])
 storage.mode(mat) <- "double"
-rownames(mat) <- sub("\\..*$", "", dt$V1)
-colnames(mat) <- h[-1]
-cat("extracted:", dim(mat), "\n")
-cat("value range (log2 scale):", range(mat, na.rm = TRUE), "\n")
+rownames(mat) <- dt$V1
+colnames(mat) <- colnames_mat
+logln("matrix:", paste(dim(mat), collapse = " x "),
+      "| value range (log2 scale):", paste(round(range(mat, na.rm = TRUE), 3), collapse = " .. "))
 
-saveRDS(list(mat = mat, samples = h[-1], genes = sample_genes), out_rds, compress = FALSE)
-cat("saved", out_rds, "\n")
+saveRDS(list(mat = mat, samples = colnames_mat, genes = sample_genes,
+             per_gene = per_gene), out_rds, compress = FALSE)
+logln("saved", out_rds)
+logln("DONE")

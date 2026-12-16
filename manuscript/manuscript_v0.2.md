@@ -51,7 +51,9 @@ show the CLR pipeline is insensitive to the proportion floor and that large
 pseudocounts dilute true log-fold changes. Pan-cancer application across TCGA
 showed significant ratio reprogramming in 10/10 multi-transcript genes;
 housekeeping genes (GAPDH, ACTB) were *not* inert negative controls, a finding
-we report as a caution against their use in proportion-based validation. For
+we report as a caution against their use in proportion-based validation; a
+within-tumour split-half control (4,593 vs 4,593 random halves) confirmed
+calibration at the nominal level (4.25% significant at *P* < 0.05). For
 the case-study gene *KAZN*, transcript-level directions were coherent across
 isoforms. Cohort-specific associations between *KAZN* ratio features and
 survival were observed (LUAD, KIRP) but did **not** generalise in
@@ -271,6 +273,25 @@ used as negative controls in proportion-based validation; where a true null
 is required, simulated data with known truth remain the appropriate
 instrument. We report this explicitly rather than omitting the observation.
 
+To extend this beyond two genes we sampled 30 random multi-transcript genes
+(seed 20261216; 212 transcripts in total) from the 15 GB TPM matrix and ran
+the same tumour-vs-normal test. The significant fraction was far above the
+nominal 5%: 79% of transcripts at *P* < 0.05 and 78% at BH-FDR < 0.05, with
+26/30 genes showing at least one FDR-significant transcript. This is not a
+calibration failure. The effects were real but small (median |logFC| = 0.16;
+only 1.9% of transcripts exceeded |logFC| = 1), and the tumour arm is large
+(9,186 samples), so the moderated *t* test has ample power to detect genuine
+but modest tumour-associated isoform-usage shifts. Random genes are therefore
+not a valid null for a tumour-vs-normal comparison. To obtain a proper
+empirical null we split the tumour samples randomly in half (4,593 vs 4,593;
+seed 20261216) and re-ran the test: the significant fraction returned to the
+nominal level (4.25% at *P* < 0.05, 0.94% at BH-FDR < 0.05; median |logFC|
+= 0.014; only 2/30 genes with any FDR-significant transcript). This
+within-tumour split-half control, together with the strict-null simulation
+(Table 1), is the calibration evidence; the random-gene tumour-vs-normal
+result is reported as a caution that "random genes" are not composition-
+inert contrasts in tumour tissue.
+
 ### 2.6 Ratio testing detects more than total-expression testing
 
 Contrasting the proportion (ratio) test against a total-abundance test
@@ -371,9 +392,12 @@ leave-one-cohort-out validation was uniformly negative — *KAZN* switching
 survival signals do not transfer across cohorts, and we do not claim a
 generalisable prognostic utility for the `survival_increment` module.
 **Third**, housekeeping genes GAPDH and ACTB
-showed significant proportion shifts in tumour versus normal, so they cannot
-serve as assumed-inert negative controls; calibration evidence must come
-from simulated truths. **Fourth**, the CLR + moderated-*t* approach treats
+showed significant proportion shifts in tumour versus normal, and 30 random
+multi-transcript genes were likewise mostly significant in the same contrast
+(79% at *P* < 0.05, small effect sizes) — so neither housekeeping nor random
+genes can serve as assumed-inert negative controls for tumour-vs-normal;
+calibration evidence comes from simulated truths and a within-tumour
+split-half control (4.25% significant, nominal level). **Fourth**, the CLR + moderated-*t* approach treats
 transcripts within a gene as the borrowing unit; genes with very few or many
 transcripts may need gene-specific tuning, and the pseudocount choice, while
 shown to matter, was explored on only one sparse-matrix scenario. **Fifth**,
@@ -576,11 +600,22 @@ negative. (c) Pseudocount sensitivity.
    build). This caveat cuts against `diffSplice`'s calibration on our real
    inputs, not ours; stated in §2.3. If a reviewer demands it, note the
    availability blocker rather than faking it.
-3. **Empirical random-gene negative control (v0.3):** script
-   `benchmarks/negctl_random_extract.R` (+ analysis) samples ~30 random
-   multi-transcript genes from the 15 GB TPM matrix and runs TranscriptRatio
-   tumour-vs-normal to check the significant fraction is near nominal FDR.
-   Result pending at time of writing — fill in before submission.
+3. **Empirical negative control (v0.3, COMPLETE):** `benchmarks/negctl_random_extract.R`
+   samples 30 random multi-transcript genes (seed 20261216; 212 transcripts)
+   from the 15 GB TPM matrix. Two analyses: (a) tumour-vs-normal
+   (`benchmarks/negctl_calibration_test.R` -> `negctl_calibration_results.tsv`):
+   79% significant at *P* < 0.05, 78% at BH-FDR < 0.05, 26/30 genes with >=1
+   FDR-significant transcript, but effects small (median |logFC| = 0.16) —
+   random genes are NOT a valid null for tumour-vs-normal (real isoform
+   switching is ubiquitous). (b) within-tumour split-half constructive null
+   (`benchmarks/negctl_splithalf_test.R` -> `negctl_splithalf_results.tsv`):
+   4,593 vs 4,593 random tumour halves give 4.25% at *P* < 0.05 and 0.94% at
+   BH-FDR < 0.05 (median |logFC| = 0.014; 2/30 genes) — calibration confirmed
+   at nominal level. Reported in §2.5. Note: the extraction script had to be
+   fixed twice (version-stripping match bug; header read via `fread(skip=1)`
+   returned the first data row as column names — replaced with `readLines`).
+   The matrix is only ~198,620 rows x 10,535 samples, so a full scan takes
+   ~10 min, not hours.
 4. **Unverified external claims to check or drop:** (a) the 2025 limma/edgeR
    unified DTU pipeline claim (Bioconductor 3.21, April 2025) — not verified
    (web search unavailable); §1 currently describes diffSplice generically

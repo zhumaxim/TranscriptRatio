@@ -22,6 +22,9 @@ benchmarks/sim_results_*.csv
 benchmarks/probe_*.csv
 benchmarks/*_raw.csv
 
+# Run logs (regenerable)
+*.log
+
 # R auto-generated plot junk
 Rplots.pdf
 
