@@ -81,10 +81,14 @@ for (g in unique(gene_of)) {
     y <- edgeR::normLibSizes(y)
     design <- model.matrix(~grp2)
     v <- edgeR::voomLmFit(y, design)
-    ds <- limma::diffSplice(v, geneid = got)
+    ds <- limma::diffSplice(v, geneid = got, verbose = FALSE)
+    ## CORRECTED 2026-12-16: group contrast is the SECOND column of
+    ## diffSplice's output matrix ([,1] is the intercept / average-usage
+    ## test). See benchmarks/diag_diffsplice_coef2.R.
+    coef <- 2L
     data.table(transcript = rownames(sub), method = "diffSplice",
-               p = as.numeric(ds$p.value[, 1]),
-               stat = as.numeric(ds$t[, 1]), symbol = sym)
+               p = as.numeric(ds$p.value[, coef]),
+               stat = as.numeric(ds$t[, coef]), symbol = sym)
   }, silent = TRUE)
   if (!inherits(ds_res, "try-error")) {
     all_res[[length(all_res)+1L]] <- ds_res

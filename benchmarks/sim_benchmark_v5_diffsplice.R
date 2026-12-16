@@ -116,11 +116,16 @@ run_diffsplice <- function(cnt, grp, got) {
   y <- edgeR::normLibSizes(y)
   design <- model.matrix(~grp)
   v <- edgeR::voomLmFit(y, design)
-  ds <- limma::diffSplice(v, geneid = got)
-  ## per-transcript moderated p (usage contrast); stat = moderated t
-  pfeat <- as.numeric(ds$p.value[, 1])
-  tstat <- as.numeric(ds$t[, 1])
-  ## guard: some features may be filtered/NA if low-count; keep rownames aligned
+  ds <- limma::diffSplice(v, geneid = got, verbose = FALSE)
+  ## CORRECTED 2026-12-16: diffSplice returns a 2-column matrix
+  ## [(Intercept), <group-contrast>]. The group contrast (feature logFC vs
+  ## gene-mean logFC) is the SECOND column, not the first. Prior versions
+  ## wrongly took [,1] (the intercept / average-usage test), which produced
+  ## spurious null over-rejection (FDR ~0.95). With [,2] the null is
+  ## well-calibrated (verified in diag_diffsplice_coef2.R).
+  coef <- 2L
+  pfeat <- as.numeric(ds$p.value[, coef])
+  tstat <- as.numeric(ds$t[, coef])
   data.table(transcript = rownames(cnt), method = "diffSplice",
              p = pfeat, stat = tstat)
 }
