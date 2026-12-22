@@ -217,6 +217,33 @@ three components:
 3. **Empirical-Bayes borrowing across transcripts** within a gene, as in
    Part I, now stabilising both biological and quantification variance.
 
+**Planned contrasts (the comparison that matters).** The head-to-head that
+tests the core claim is *not* RSEM vs Salmon — the two quantifiers are
+interchangeable uncertainty *front-ends* under the catchRSEM/catchSalmon
+framing (Baldoni et al. 2025; edgeR v4), not two methods to be compared.
+The contrasts are:
+
+1. **Divided counts (Baldoni route).** Estimate per-transcript RTA
+   overdispersion from inferential replicates, divide it out, then run the
+   standard limma/edgeR DTU pipeline. This is the current recommended
+   practice.
+2. **Uncertainty-informed weighting/shrinkage (ours).** Do *not* divide the
+   overdispersion out; instead use the per-transcript inferential variance
+   (Salmon Gibbs replicates; RSEM posterior SD as an alternative input)
+   as a weight/shrinkage target inside the moderated-*t*, so high-RTA
+   transcripts are automatically down-weighted.
+
+The strength of the claim "RTA overdispersion must be modelled, not merely
+removed" rests on route 2 beating route 1 on the Salmon primary data
+(higher power, better FDR control, or detection of signal divided counts
+miss) — not on cross-quantifier agreement.
+
+**Role of RSEM.** Robustness check only: re-quantify a small gene subset
+(e.g. KAZN plus pan-cancer candidates) with RSEM `--calc-ci` and verify the
+weighted scheme gives direction-consistent results when the uncertainty
+input is `posterior_standard_deviation_of_count` instead of Gibbs
+replicates. No full 100-sample parallel DTU analysis is planned or needed.
+
 The claim we intend to test in simulation and on SRP229747: this design
 recovers `swish`-level detection with moderated-*t` small-sample stability,
 without `satuRn`-style post-hoc correction, and with calibrated FDR under
@@ -237,9 +264,11 @@ naturally by injecting replicate-level noise).
 **Not yet done (do not cite as results):**
 - Uncertainty-aware moderated-*t* implementation and its simulation
   benchmark.
-- `diffSplice` / `catchRSEM` third baseline on SRP229747.
-- RSEM parallel quantification (stage 5–7 of the pipeline script; status
-  unconfirmed on the server).
+- Divided-counts baseline (catchSalmon-style RTA overdispersion scaling +
+  limma/edgeR DTU) and the route-1-vs-route-2 head-to-head — this is the
+  primary planned comparison (P2.5).
+- RSEM subset robustness check (KAZN + candidate genes; user-run, not a
+  full parallel analysis).
 - Figure production for Part II.
 
 ---
@@ -317,3 +346,19 @@ swish detection rate, reported as negative result.
 8. **Part II claims are limited to what ran.** The uncertainty-aware
    moderated-*t` method is a *design*, not yet implemented or benchmarked.
    Do not write any power/FDR numbers for it until P2.5 is actually run.
+9. **RSEM is a robustness front-end, not a comparison arm.** Do not design
+   or report any "RSEM vs Salmon" contrast; RSEM and Salmon are
+   interchangeable uncertainty inputs (catchRSEM/catchSalmon framing). The
+   contrast is divided counts vs uncertainty-informed weighting.
+10. **RSEM `pme_TPM`/`pme_FPKM` columns are corrupt in the current run**
+    (only 258/232,117 non-zero; r = 0.004 vs posterior mean counts; max
+    pme_TPM = 356,729 on a 1e6 TPM scale). Use `expected_count`,
+    `posterior_mean_count`, `posterior_standard_deviation_of_count` only.
+    RSEM's Gibbs count vectors (`.countvectors`) are deleted with the temp
+    dir unless `--keep-intermediate-files` is set — not needed for the
+    subset robustness check, which uses posterior SD.
+11. **RSEM parameter names (verified against source v1.3.3):** no
+    `--num-bootstrap` (that is Salmon); uncertainty comes from the Gibbs
+    sampler (`--gibbs-number-of-samples`, default 1000 — set 20) and
+    `--calc-ci`; BAM input is positional `--bam <file>`; add
+    `--no-bam-output` to avoid the ~86 GB/sample transcript.bam.
