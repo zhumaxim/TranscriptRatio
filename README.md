@@ -22,6 +22,10 @@ misses by construction.
 4. **Incremental prognostic value** — multivariable Cox models testing
    whether transcript-ratio features add survival information beyond
    gene-level expression.
+5. **Empirical-null FDR calibration** — a method-agnostic post-hoc layer
+   that diagnoses whether a DTU/DTE framework's null p-values are uniform
+   and repairs its FDR by re-mapping observed p-values through a
+   split-half empirical null (see below).
 
 ## Installation
 
@@ -49,6 +53,39 @@ cl <- cluster_tx(mat, n_clusters = 2)
 
 # 5. Survival increment (given expression + survival table)
 ```
+
+## Empirical-null FDR calibration
+
+Regular BH-FDR assumes null p-values are uniform. On some DTU datasets a
+framework's null is inflated, and BH then fails silently. The calibration
+layer checks this and repairs it, for any framework that can be wrapped in
+a function returning p-values:
+
+```r
+library(TranscriptRatio)
+
+# `fun(idx_a, idx_b)` runs your DTU test on two pseudo-groups and returns
+# named p-values. tumour_idx are the samples to split within.
+res <- diagnose_and_repair(
+  samples = tumour_idx,
+  fun     = function(a, b) my_dtu_test(a, b),
+  p_obs   = observed_pvalues,
+  nsplit  = 5L
+)
+
+res$null_frac        # fraction of null p < 0.05 (nominal: 0.05)
+res$verdict          # "calibrated" or "inflated"
+res$n_significant    # calibrated FDR < 0.05
+head(res$calibrated) # p_cal, fdr
+```
+
+Individual pieces are exported too: `null_uniformity()` (diagnostic),
+`split_half_null()` (null construction), `calibrate_null()` (repair).
+
+**Important:** run the diagnostic per dataset. Null inflation is not a
+fixed property of a framework — on SRP229747 satuRn's null was inflated
+(`frac < 0.05` = 0.077), while on an independent dataset the same
+diagnostic returned 0.054.
 
 ## Status
 
