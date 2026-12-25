@@ -455,8 +455,8 @@ phenotype and survival tables) and documented in `data/SOURCES.md`.
 
 *Location note: Part II is placed here, after Part I's Discussion, so that
 Part I reads as a self-contained historical record. Part II contains the
-repositioned Abstract, the new SRP229747 empirical work (P2.1–P2.6),
-Part II Tables 9–11 and Figure legends 7–8, and Part II author's notes.
+repositioned Abstract, the new SRP229747 empirical work (P2.1–P2.7),
+Part II Tables 9–13 and Figure legends 7–9, and Part II author's notes.
 This part supersedes the Application-Note positioning of v0.1–v0.3.*
 
 ---
@@ -494,12 +494,29 @@ estimates measure different quantities (expression change vs usage change)
 and are near-uncorrelated overall (r = −0.005) but 96% sign-concordant among
 double-significant transcripts; (iv) `swish` detection rate is flat across
 InfRV quartiles (60–63%), evidence that its permutation null already
-absorbs RTA uncertainty. These results motivate our core claim: existing
-uncertainty-aware methods either remove uncertainty before testing or patch
-it post-hoc; an uncertainty-*informed* moderated *t* for DTU — borrowing
-information across transcripts while modelling quantification variance —
-remains an open methodological space that TranscriptRatio is positioned to
-fill.
+absorbs RTA uncertainty.
+
+We then executed the uncertainty-injection evaluation that this repositioning
+implies, and report it as a structured negative result: within limma's
+moderated-*t* framework, divided counts, observation weights, and a
+prior-variance covariate are indistinguishable (empirical-Bayes shrinkage
+absorbs per-transcript variance information at every injection point);
+within satuRn, φ-injection arms *are* distinguishable but a simulation with
+known truth shows they remove gene-mates carrying real composition changes
+rather than false positives. No injection route converts RTA uncertainty
+into better FDR control.
+
+The positive contribution replaces injection with **calibration**: a
+method-agnostic empirical-null layer built from random within-tumour
+split-half pseudo-contrasts. Null-uniformity diagnostics reveal the
+mechanism of the 130-fold compression — satuRn's null p-values are
+inflated (7.7% vs nominal 5%) by quasi-binomial variance misspecification,
+which breaks regular BH-FDR. Calibrating observed p-values against the
+empirical null restores nominal behaviour and brings the parametric (limma)
+and non-parametric (swish) significant sets into convergence (Jaccard
+0.759, stable across four independent split seeds: 0.758–0.762). DTU FDR
+can therefore be repaired after the fact, without touching the test
+statistic.
 
 **Availability:** Open-source under the MIT license at
 https://github.com/zhumaxim/TranscriptRatio (Zenodo DOI pending).
@@ -653,10 +670,10 @@ power/FDR comparison are planned next steps (P2.6).
 
 ---
 
-## P2.5 Repositioned method: uncertainty-aware moderated-t DTU (design)
+## P2.5 Repositioned method: uncertainty-aware moderated-t DTU (design and executed evaluation)
 
-The proposed method (implementation in progress; not yet benchmarked) has
-three components:
+**Status update (P2.5 executed; see P2.5b for results).** The originally
+proposed design has three components:
 
 1. **Proportion geometry (from Part I).** Within-gene CLR of transcript
    proportions, so the test targets composition, not abundance.
@@ -697,11 +714,72 @@ weighted scheme gives direction-consistent results when the uncertainty
 input is `posterior_standard_deviation_of_count` instead of Gibbs
 replicates. No full 100-sample parallel DTU analysis is planned or needed.
 
-The claim we intend to test in simulation and on SRP229747: this design
+The claim we intended to test in simulation and on SRP229747: this design
 recovers `swish`-level detection with moderated-*t` small-sample stability,
 without `satuRn`-style post-hoc correction, and with calibrated FDR under
-both strict-null and ratio-shift simulations (the Part I simulator extends
-naturally by injecting replicate-level noise).
+both strict-null and ratio-shift simulations. **This claim was tested and
+not supported; see P2.5b.**
+
+---
+
+## P2.5b Executed evaluation: three injection routes in limma, four in satuRn, and a simulation ground truth
+
+All contrasts of P2.5 were executed on SRP229747 (152,892 transcripts
+passing the expression filter; 168,141 in the satuRn multi-isoform set).
+
+**limma framework (diffSplice-style contrast, `eBayes` moderated *t*).**
+Three routes were compared: (A) divided counts (Baldoni route: per-transcript
+RTA overdispersion `od` divided out before testing); (B) observation weights
+`1/(1+od)`; (C) prior-variance covariate (`eBayes(trend = log(od))`, which
+makes `s2.prior` per-transcript; verified `cor(s2.prior_C, od) = 0.9994`).
+Results: significant counts at 5% FDR were 77,517 (A), 77,003 (B), 77,145
+(C); pairwise correlations of logFC were ≥ 0.95, and the three detection
+sets were practically identical. **Within limma's moderated-*t* framework the
+three routes are indistinguishable**: empirical-Bayes variance shrinkage
+absorbs per-transcript variance information regardless of whether it enters
+through divided counts, observation weights, or the prior-variance covariate.
+A clean single-transcript-shift simulation (500 genes × 4 transcripts, one
+shifted transcript per gene at +0.8 log2, gene-internal multiplicative
+compensation, od independent of expression) reproduced this exactly: all
+three arms gave identical significance sets (power 1.000, identical FDR).
+
+**satuRn framework (quasi-binomial GLM, `varPosterior` in the *t* statistic).**
+Four arms were compared on 168,141 transcripts: I0 (baseline
+`varPosterior`), I1 (`varPosterior × od`), I2 (centred scaling
+`varPosterior × (1+od)/(1+median od)`), I3 (`squeezeVar` with `log(od)` as
+covariate). Unlike limma, the arms *are* distinguishable: significant counts
+at 5% were 81,625 (I0), 58,683 (I1), 71,917 (I2), 82,472 (I3), with
+correlations of *t* of 0.957 (I0–I1) and 0.976 (I0–I2). Detection rates in
+the top InfRV tertile fell from 0.519 (I0) to 0.175 (I1) and 0.301 (I2),
+while I3 was indistinguishable from I0 (0.516). **Mechanism:**
+satuRn's `varPosterior` is per-transcript and enters the *t* statistic
+directly, so per-transcript variance scaling is *not* absorbed by
+empirical-Bayes shrinkage; but covariate-type injection (I3) *is* absorbed,
+by the same shrinkage mechanism that neutralises limma.
+
+**Simulation ground truth (does I1/I2 remove false positives or merely
+reduce power?).** A 900-transcript simulation (300 genes × 3 transcripts,
+40 samples) with known truth: 45 true ratio shifts, 55 injected spurious
++0.6 log2 signals placed in high-`od` transcripts, and every significant
+transcript categorised (shift / gene-mate of shift / injected / gene-mate of
+injected / null). The estimated `od` recovered the true `od` (r = 0.997).
+Results: power for true shifts was 1.000 in all arms; the null-category
+(false-positive) pool was tiny to begin with (4 transcripts at baseline);
+I1 removed 18 significant transcripts of which 15 were gene-mates carrying
+*real* ratio changes and only 3 were null false positives; I2 *increased*
+null false positives (4 → 10). **Conclusion: φ-injection does not improve
+FDR; it mechanically reduces power, disproportionately eliminating
+gene-mates that carry genuine composition changes.** (An earlier simulation
+iteration had appeared to show no arm separation at all; this was traced to
+an `rgamma` rate/scale parameterisation error that inflated injected variance
+by od², and was fixed before the results above.)
+
+**Cross-framework synthesis.** In parametric DTU frameworks, RTA
+uncertainty is either absorbed by variance shrinkage (all three limma arms;
+satuRn I3) or can only down-weight (satuRn I1/I2, shown by simulation to
+remove real signal). No injection route converts "high RTA uncertainty" into
+better FDR control. This is a structural property of parametric moderated-*t*
+DTU, not a choice among methods.
 
 ---
 
@@ -713,16 +791,83 @@ naturally by injecting replicate-level noise).
   gene level), 100% transcript-ID mapping.
 - swish DTE (transcript + gene level) and satuRn DTU runs; head-to-head
   tables (Tables 9–11 below).
+- P2.5 executed evaluation: limma three-arm equivalence (divided counts /
+  observation weights / prior covariate), satuRn four-arm φ-injection,
+  clean single-shift simulation, and simulation ground truth for the
+  injection arms (P2.5b; Tables 12–13).
+- P2.6 cross-framework unified table (limma 3-arm + satuRn 4-arm + swish DTE
+  on 128,956 commonly tested transcripts; Table 13).
+- P2.7 empirical-null calibration layer: tumor split-half nulls for all
+  three frameworks, null-uniformity diagnostics, calibrated significance and
+  cross-framework convergence (Table 13b; robustness across split seeds).
 
 **Not yet done (do not cite as results):**
-- Uncertainty-aware moderated-*t* implementation and its simulation
-  benchmark.
-- Divided-counts baseline (catchSalmon-style RTA overdispersion scaling +
-  limma/edgeR DTU) and the route-1-vs-route-2 head-to-head — this is the
-  primary planned comparison (P2.5).
 - RSEM subset robustness check (KAZN + candidate genes; user-run, not a
   full parallel analysis).
-- Figure production for Part II.
+- Figure production for Part II (Fig 9 drafted in legend form only).
+
+---
+
+## P2.7 A method-agnostic empirical-null calibration layer
+
+The P2.5b negative result (injection routes cannot improve DTU FDR) and the
+satuRn observation (130-fold FDR-regime compression) together point at a
+different lever: **calibrate the null distribution rather than inject
+uncertainty into the test statistic.**
+
+**Split-half empirical nulls.** The 51 tumours contain no true group
+contrast, so random within-tumour splits are empirical null samples. For
+each of five random 26/25 splits of the tumour samples, the full three-arm
+limma pipeline, the satuRn DTU fit, and the swish run were re-executed on
+two pseudo-groups of tumour samples; all resulting p-values (limma
+764,460; satuRn 836,383; swish 547,660) form an empirical null per
+framework.
+
+**Null-uniformity diagnostic.** Under a correctly specified model, null
+p-values are uniform and `frac(p < 0.05)` should be ≈ 0.05. Observed:
+
+| Framework | frac(null p < 0.05) | Verdict |
+|---|---|---|
+| limma (divided counts) | 0.0461 | calibrated |
+| swish (non-parametric) | 0.0536 | calibrated |
+| satuRn (quasi-binomial) | **0.0767** | **inflated 54%** |
+
+**This is the mechanism behind the 130-fold compression.** Regular BH-FDR
+assumes null p-values are uniform. satuRn's quasi-binomial variance is
+misspecified on this dataset, so its null p-distribution is inflated
+(7.7% vs the nominal 5%); BH therefore fails badly, and satuRn's own
+locfdr correction is a post-hoc patch for exactly this miscalibration.
+
+**Calibration.** Observed p-values are re-mapped through the framework's
+null empirical CDF, `p_cal = F_null(p_obs)`, then BH-adjusted. Calibrated
+significance at 5%: limma 78,972/152,892; satuRn 72,186/168,141; swish
+69,231/111,959. (Calibration leaves limma essentially unchanged — 77,517 →
+78,972 — consistent with limma already being well calibrated; its value
+here is diagnostic and cross-framework comparability.)
+
+**Convergence.** On the 92,557 transcripts tested by all three calibrated
+analyses: limma–swish Jaccard **0.759**, limma–satuRn 0.528, satuRn–swish
+0.501; triple intersection 32,027 transcripts. The parametric (limma)
+and non-parametric (swish) frameworks converge once calibrated; satuRn
+deviates both because it tests a different quantity (ratio usage) and
+because of its variance misspecification.
+
+**Robustness.** The split-half null and the limma–swish convergence were
+recomputed with three additional random seeds (101/202/303, five fresh
+26/25 splits each). Jaccard: 0.758 / 0.760 / 0.762 (original seed
+20261223: 0.759). Null uniformity remained near-nominal for limma
+(0.039–0.048) and swish (0.041–0.059) across seeds. The convergence is
+therefore not an artefact of a single split.
+
+**Interpretation and limits.** The calibration layer converts the
+"injection is useless" negative result into an actionable positive one:
+*DTU FDR can be repaired after the fact, without touching the test
+statistic, by calibrating against a split-half empirical null.* Limits:
+(i) the null assumes no strong within-tumour heterogeneity; (ii) swish is a
+DTE reference, so limma–swish convergence is cross-question agreement,
+not DTU-vs-DTU; (iii) calibration cannot rescue a framework whose test
+statistic itself is broken — satuRn's residual deviation after calibration
+(0.53) is consistent with this.
 
 ---
 
@@ -760,6 +905,51 @@ and swish results; 111,959 total).**
 | Q3 | 27,989 | 1.249 | 62.5 | 0.71 | 55.8 |
 | Q4 | 27,990 | 5.295 | 63.3 | 0.68 | 55.1 |
 
+**Table 12. Executed injection evaluation (P2.5b). Real data: limma arms on
+152,892 transcripts; satuRn arms on 168,141 transcripts. Simulation:
+900 transcripts, 45 true shifts + 55 injected spurious signals in
+high-od transcripts.**
+
+| Arm | Framework | Injection | Sig @5% FDR (real) | Top-InfRV detection (real) | Simulation verdict |
+|---|---|---|---|---|---|
+| A | limma | divided counts | 77,517 | — | indistinguishable from B/C |
+| B | limma | observation weights 1/(1+od) | 77,003 | — | indistinguishable from A/C |
+| C | limma | prior-variance covariate log(od) | 77,145 | — | indistinguishable from A/B; cor(s2.prior, od) = 0.9994 |
+| I0 | satuRn | baseline varPosterior | 81,625 | Q3 0.519 | reference |
+| I1 | satuRn | varPosterior × od | 58,683 | Q3 0.175 | removes 15 real gene-mates, 3 null FPs |
+| I2 | satuRn | varPosterior × (1+od)/(1+median od) | 71,917 | Q3 0.301 | increases null FPs 4 → 10 |
+| I3 | satuRn | squeezeVar covariate log(od) | 82,472 | Q3 0.516 | indistinguishable from I0 |
+
+**Table 13. Cross-framework InfRV-quartile detection (128,956 commonly
+tested transcripts; limma 3-arm, satuRn 4-arm, swish DTE).**
+
+| InfRV quartile | limma A | limma B | limma C | satuRn I0 | satuRn I1 | satuRn I3 | swish |
+|---|---|---|---|---|---|---|---|
+| Q1 | 41.8% | 41.1% | 41.8% | 47.9% | 45.6% | 48.8% | 67.0% |
+| Q4 | 58.0% | 57.5% | 57.4% | 54.9% | 16.7% | 54.6% | 62.5% |
+| Overall | 50.6% | 50.3% | 50.4% | 51.4% | 35.5% | 51.6% | — |
+
+swish detection is flat and high across quartiles (permutation null absorbs
+RTA uncertainty); limma arms are flat and overlapping; only satuRn I1
+collapses in the high-uncertainty quartile — and simulation shows what it
+removes is mostly real signal.
+
+**Table 13b. Empirical-null calibration (P2.7). Null sizes: limma 764,460;
+satuRn 836,383; swish 547,660. Robustness across split seeds 101/202/303
+plus the original seed 20261223.**
+
+| Quantity | limma | satuRn | swish |
+|---|---|---|---|
+| frac(null p < 0.05) | 0.0461 | **0.0767** | 0.0536 |
+| Calibrated sig @5% | 78,972 / 152,892 | 72,186 / 168,141 | 69,231 / 111,959 |
+
+| Pair | Jaccard (seed 20261223) | 101 | 202 | 303 |
+|---|---|---|---|---|
+| limma–swish | **0.759** | 0.758 | 0.760 | 0.762 |
+| limma–satuRn | 0.528 | — | — | — |
+| satuRn–swish | 0.501 | — | — | — |
+| Triple intersection | 32,027 tx | — | — | — |
+
 ---
 
 ## Figure legends (Part II, draft)
@@ -772,6 +962,14 @@ proposed uncertainty-informed moderated-*t* position.
 (b) FDR-regime compression for satuRn (regular vs empirical). (c) Overlap
 structure (Table 10). (d) InfRV quartile stratification (Table 11) — flat
 swish detection rate, reported as negative result.
+
+**Fig 9. Cross-framework evaluation and empirical-null calibration.**
+(a) InfRV-quartile detection rates for all arms (Table 13): limma arms flat
+and overlapping; satuRn I1 collapsing in Q4; swish flat-high.
+(b) Null-uniformity bar chart: fraction of split-half null p-values below
+0.05 per framework, against the nominal 0.05 line — satuRn inflated.
+(c) Convergence heat map of calibrated significant sets (Jaccard matrix,
+Table 13b).
 
 ---
 
@@ -815,6 +1013,24 @@ swish detection rate, reported as negative result.
     sampler (`--gibbs-number-of-samples`, default 1000 — set 20) and
     `--calc-ci`; BAM input is positional `--bam <file>`; add
     `--no-bam-output` to avoid the ~86 GB/sample transcript.bam.
+12. **P2.5b is an executed negative result; do not revive the injection
+    narrative.** The limma three-arm equivalence and the satuRn simulation
+    ground truth (φ-injection removes gene-mates with real composition
+    changes, not false positives) are final for this dataset. Any future
+    work must start from the P2.7 calibration layer, not from injection.
+13. **`rgamma` third positional argument is rate, not scale.** Early
+    simulation iterations passed `scale` positionally, inflating injected
+    variance by od² and collapsing all arms to identical results
+    (cor(t) > 0.99999). The recovery check `cor(od_hat, od_true) ≈ 0.997`
+    is the diagnostic that the simulation is mechanically sound.
+14. **swish is DTE, not DTU.** It tests transcript-level expression change,
+    not usage/ratio change. In P2.6/P2.7 it serves as the non-parametric
+    reference framework; do not describe its convergence with limma DTU as
+    a DTU-vs-DTU agreement.
+15. **P2.7 calibration direction.** `p_cal = F_null(p_obs)` (null empirical
+    CDF); the first implementation used `1 − F_null(p_obs)`, which inverted
+    significance (smallest p-values mapped to ≈ 1). The uniformity
+    diagnostic `frac(null p < 0.05)` catches this class of error.
 
 # PART I APPENDIX — v0.3 tables, figure legends, and author's notes
 
