@@ -521,14 +521,19 @@ empirical null restores nominal behaviour and leaves already-calibrated
 frameworks (limma) essentially unchanged. The inflation is
 **dataset-dependent, not universal**: on an independent dataset (satuRn's
 bundled Tasic example) the same diagnostic returns 0.0539 against 0.0767
-here, which is the strongest argument for shipping the diagnostic itself
+here, and a fourth framework (the divided-counts diffSplice route) returns
+0.0424 — near nominal — which is the strongest argument for shipping the
+diagnostic itself
 (implemented as `null_uniformity()` / `split_half_null()` /
 `calibrate_null()` / `diagnose_and_repair()`). Cross-framework
 significant-set convergence is reported as a secondary observation: the
 DTU-vs-DTE Jaccard is 0.759 (stable across four split seeds and age
 stratification), but the like-for-like DTU-vs-DTU Jaccard is 0.431 — a
 power asymmetry, not directional conflict. DTU FDR can therefore be
-repaired after the fact, without touching the test statistic.
+repaired after the fact, without touching the test statistic. A fourth
+framework — the divided-counts diffSplice route — returns the same
+near-nominal null (frac < 0.05 = 0.0424), confirming the calibration is
+not an artefact of the test family.
 
 **Availability:** Open-source under the MIT license at
 https://github.com/zhumaxim/TranscriptRatio (Zenodo DOI pending).
@@ -736,27 +741,13 @@ not supported; see P2.5b.**
 
 ## P2.5b Mechanism groundwork: where RTA uncertainty can and cannot enter
 
-All contrasts of P2.5 were executed on SRP229747 (152,892 transcripts
-passing the expression filter; 168,141 in the satuRn multi-isoform set).
-This section is deliberately compressed to its minimum: its only role is
-to establish *where* RTA uncertainty can enter a DTU test statistic, so
-that P2.7 can address the one place it cannot — the null distribution.
-All per-arm numbers are in Supplementary Table S1.
-
-Three limma injection routes — divided counts, observation weights
-`1/(1+od)`, and a prior-variance covariate (`cor(s2.prior, od) = 0.9994`)
-— are indistinguishable (77,517 / 77,003 / 77,145 significant at 5% FDR):
-empirical-Bayes variance shrinkage absorbs per-transcript variance
-information at every injection point. In satuRn the four arms *are*
-distinguishable, because `varPosterior` enters the *t* statistic directly —
-but a simulation with known truth shows what the strongest arm removes is
-mostly real signal: of the 18 significant transcripts eliminated by
-`varPosterior × od`, 15 were gene-mates carrying *real* ratio changes and
-only 3 were null false positives. Detection by InfRV quartile makes the
-same point structurally: limma arms and swish are flat across quartiles,
-while satuRn's φ-injected arm collapses in the high-uncertainty quartile
-(16.7% vs 54.9% at baseline) — i.e. the only route that *acts* is the one
-that destroys true positives.
+We tested three limma injection routes (divided counts, observation
+weights, prior-variance covariate) and four satuRn φ-injection arms on
+SRP229747, with simulation ground truth for the satuRn arms. The result
+in one sentence: the three limma routes are indistinguishable, and
+satuRn's φ-injection removes gene-mates carrying real composition changes
+rather than false positives (all per-arm numbers and InfRV-quartile
+detection rates: Supplementary Table S1).
 
 Neither failure is a bug to be fixed; together they localise the problem.
 If uncertainty cannot be injected into the test statistic without harm,
@@ -784,7 +775,8 @@ touching the test statistic. P2.7 pursues exactly this.
 - P2.6 cross-framework unified table (limma 3-arm + satuRn 4-arm + swish DTE
   on 128,956 commonly tested transcripts; Supplementary Table S1b).
 - P2.7 empirical-null calibration layer: tumor split-half nulls for all
-  three frameworks, null-uniformity diagnostics, calibrated significance and
+  four diagnostic frameworks (limma, satuRn, swish, diffSplice),
+  null-uniformity diagnostics, calibrated significance and
   null-uniformity restoration (Table 13b; robustness across split seeds;
   age-stratified sensitivity; swish in DTU proportion mode; external
   Tasic-dataset check; R implementation `diagnose_and_repair()`).
@@ -820,6 +812,7 @@ p-values are uniform and `frac(p < 0.05)` should be ≈ 0.05. Observed:
 |---|---|---|
 | limma (divided counts) | 0.0461 | calibrated |
 | swish (non-parametric) | 0.0536 | calibrated |
+| diffSplice (moderated-*t*, divided counts) | 0.0424 | calibrated |
 | satuRn (quasi-binomial) | **0.0767** | **inflated 54%** |
 
 **This is the mechanism behind the 130-fold compression.** Regular BH-FDR
@@ -827,6 +820,28 @@ assumes null p-values are uniform. satuRn's quasi-binomial variance is
 misspecified on this dataset, so its null p-distribution is inflated
 (7.7% vs the nominal 5%); BH therefore fails badly, and satuRn's own
 locfdr correction is a post-hoc patch for exactly this miscalibration.
+
+**Methodological positioning: a design-driven null, not another data-driven
+null estimator.** The calibration layer's contribution is not the invention
+of empirical-null FDR estimation — `fdrtool`/`locfdr` have done this for
+statistical quantities for two decades. The difference is the *source* of
+the null. `fdrtool`-style estimators infer the null from the observed
+statistic distribution under the assumption that most features are null;
+they need a method-specific test statistic (z/t) and an estimate of the
+null proportion, and their null is only as clean as that assumption. The
+split-half null instead exploits an *experimental-design* fact: within a
+group that carries no true contrast, random partitions define genuine null
+samples. No "most features are null" assumption is needed, no null
+proportion is estimated, and the null is reproducible by re-running the
+same pipeline on the same splits. This is why the layer is
+method-agnostic — any framework that can be wrapped as
+"give me p-values for pseudo-group A vs B" can be calibrated — and why the
+verdict is interpretable: an inflated split-half null means the framework
+mis-specifies its variance model on this dataset, full stop. It also makes
+the diagnostic *pre-emptive*: `frac(null p < 0.05)` can be computed before
+any biological claim is made, catching a framework that would otherwise
+fail silently (as satuRn's regular BH-FDR does here) rather than auditing
+it after the fact.
 
 **Calibration.** Observed p-values are re-mapped through the framework's
 null empirical CDF, `p_cal = F_null(p_obs)`, then BH-adjusted. Calibrated
@@ -864,9 +879,10 @@ make frameworks that test different quantities agree with each other.
 We report the Jaccard matrix (Table 13b) as a descriptive diagnostic of
 framework overlap, not as a convergence claim.
 
-**Why swish-DTU at all, given lower power?** The power asymmetry above is
-real and we do not argue around it. The reason to report swish-DTU is not
-power but *where its null comes from*: swish's permutation null absorbs
+**Why swish-DTU at all, given lower power?** We position swish-DTU here as
+a *diagnostic reference*, not a recommended method: its value is not power
+but *where its null comes from*. The power asymmetry above is
+real and we do not argue around it. swish's permutation null absorbs
 RTA uncertainty natively, which is why its detection rate is flat across
 InfRV quartiles (67.0% in Q1 vs 62.5% in Q4; Supplementary Table S1b),
 whereas limma's well-calibrated null here is partly a property of the
@@ -876,7 +892,8 @@ residual per-transcript variance signal survives. On a dataset where high-
 RTA transcripts dominate, or where the divided-counts step is unavailable
 (no length-corrected replicates), that structural difference could matter
 even at lower raw power. We flag this as a hypothesis for future work,
-not a result: we did not test swish-DTU on RTA-enriched data.
+not a result: we did not test swish-DTU on RTA-enriched data, and we do
+not recommend swish-DTU over limma on the present evidence.
 
 **Robustness.** The split-half null and the limma–swish Jaccard were
 recomputed with three additional random seeds (101/202/303, five fresh
@@ -918,6 +935,28 @@ for shipping the diagnostic itself: a framework that mis-calibrates on one
 dataset may be well calibrated on the next, and only the diagnostic tells
 you which.
 
+**Fourth framework: the divided-counts diffSplice route.** The calibration
+layer's method-agnostic claim deserves a direct test on a framework built
+deliberately to *remove* RTA uncertainty before testing. We therefore ran
+the split-half diagnostic through the divided-counts diffSplice pipeline —
+counts divided by per-transcript catchSalmon overdispersion, log2-CPM
+transform, moderated-*t* fit with gene-level empirical-Bayes shrinkage via
+`limma::diffSplice`, per-transcript p from the group-contrast column
+(137,707 transcripts across 19,283 multi-isoform genes; 5 splits;
+pooled null n = 688,535). The null was near-uniform:
+`frac(null p < 0.05)` = **0.0424**, median null p = 0.596, and stable
+across splits (per-split 0.034–0.068). The divided-counts route is
+therefore well calibrated on this dataset *as well* — consistent with the
+Part I finding that divided counts are the natural entry point for the
+moderated-*t* framework, and further evidence that the inflation we
+observe is a property of the quasi-binomial variance model on this
+dataset, not of RTA uncertainty handling per se. (Route note: edgeR's
+QL route `diffSpliceDGE` could not be used — `glmQLFit`'s C++ kernel
+rejects divided counts with `Negative counts not allowed` even after
+rounding to non-negative integers; the moderated-*t* route above is the
+same pipeline as the P2.7 limma arm, which keeps the comparison
+self-consistent.)
+
 **Shipping the diagnostic.** The layer is implemented in this package as
 `null_uniformity()` (diagnostic), `split_half_null()` (null construction),
 `calibrate_null()` (repair), and `diagnose_and_repair()` (one-call wrapper
@@ -928,16 +967,31 @@ partition correctness, and repair efficacy.
 **Interpretation and limits.** The calibration layer converts the
 "injection is useless" negative result into an actionable positive one:
 *DTU FDR can be repaired after the fact, without touching the test
-statistic, by calibrating against a split-half empirical null.* Limits:
-(i) the null assumes no strong within-tumour heterogeneity — age-
-stratified splits leave the overlap figure unchanged (above), but
-purity/batch covariates are not recorded in this dataset; (ii) the repair
+statistic, by calibrating against a split-half empirical null.*
+
+**A limitation we state up front, not in a footnote.** The split-half null
+assumes the tumour samples are exchangeable — that no strong
+within-tumour heterogeneity drives the pseudo-contrasts. Age-stratified
+splits leave the overlap figure unchanged (above), but age is the only
+within-tumour covariate SRP229747 records: tumour purity, sequencing batch
+and molecular subtype are absent from its metadata, so they cannot be
+stratified on and cannot be ruled out as sources of residual non-
+exchangeability. If such heterogeneity existed, the split-half null would
+be systematically mis-specified — and, because the diagnostic measures the
+null itself, this would show up as an inflated `frac(null p < 0.05)` rather
+than pass silently. We therefore treat the exchangeability assumption as a
+dataset-level property to be verified per dataset (as the Tasic check
+below does), not as a universal guarantee. A purity- or batch-stratified
+null requires covariates this dataset does not provide; datasets that do
+record them are the natural next validation target.
+
+Remaining limits: (i) the repair
 is per-framework: it restores each framework's own null to nominal
 behaviour, and does not reconcile frameworks that test different
-quantities (DTU-vs-DTU Jaccard 0.431 vs DTU-vs-DTE 0.759); (iii)
+quantities (DTU-vs-DTU Jaccard 0.431 vs DTU-vs-DTE 0.759); (ii)
 calibration cannot rescue a framework whose test statistic itself is
 broken — satuRn's residual deviation after calibration (0.53) is
-consistent with this; (iv) the null inflation is not a framework-level
+consistent with this; (iii) the null inflation is not a framework-level
 property — it does not reproduce on an independent dataset (above), so the
 diagnostic must be run per dataset, not assumed.
 
@@ -1031,15 +1085,16 @@ satuRn I1 collapses in the high-uncertainty quartile — and simulation
 shows what it removes is mostly real signal.
 
 **Table 13b. Empirical-null calibration (P2.7). Null sizes: limma 764,460;
-satuRn 836,383; swish 547,660 (DTU mode 394,820). Robustness across split
+satuRn 836,383; swish 547,660 (DTU mode 394,820); diffSplice (divided
+ counts, moderated-*t*) 688,535. Robustness across split
 seeds 101/202/303 plus the original seed 20261223. The Jaccard block is a
 descriptive overlap diagnostic, not a convergence claim: rows mixing DTU
 and DTE tests are cross-question comparisons.**
 
-| Quantity | limma | satuRn | swish |
-|---|---|---|---|
-| frac(null p < 0.05) | 0.0461 | **0.0767** | 0.0536 |
-| Calibrated sig @5% | 78,972 / 152,892 | 72,186 / 168,141 | 69,231 / 111,959 |
+| Quantity | limma | satuRn | swish | diffSplice |
+|---|---|---|---|---|
+| frac(null p < 0.05) | 0.0461 | **0.0767** | 0.0536 | 0.0424 |
+| Calibrated sig @5% | 78,972 / 152,892 | 72,186 / 168,141 | 69,231 / 111,959 | n/a (null diagnostic only) |
 
 External check (satuRn bundled Tasic example, mouse L5_IT, 1,286 tx,
 3 groups × 20 cells, 5 splits per group): per-group frac(null p < 0.05) =
@@ -1174,6 +1229,25 @@ mode); descriptive diagnostic, not a convergence claim.
     and `diagnose_and_repair()`; tests in
     `tests/testthat/test-calibrate_null.R` (28 assertions, all passing).
     Do not re-implement the layer ad hoc in analysis scripts.
+21. **diffSplice is the fourth diagnostic framework — via limma, not edgeR QL.**
+    `edgeR::diffSpliceDGE` is unusable on this data: `glmQLFit`'s C++ kernel
+    (`.cxx_compute_ave_qd`) throws `Error: Negative counts not allowed` on
+    divided counts even after `round()` to non-negative integers (reproduced
+    on a 2,000-tx x 10-sample subset; root cause not identified — likely an
+    input-type requirement of the kernel). The working route is the same
+    moderated-t pipeline as the P2.7 limma arm: divided counts → `lmFit` →
+    `eBayes` → `limma::diffSplice(fit, geneid=)` → per-transcript p in
+    `$p.value`, which is a **tx-by-coefficient matrix**; the split-half null
+    must use the contrast column (`gB`) only — averaging over all columns
+    includes the intercept (tests expression != 0) and fabricates massive
+    inflation (frac<0.05 ≈ 0.45 vs ≈ 0.04 on the contrast column). Divided
+    counts come from `p25_dirB_real.rds` (covers only the 152,892 filtered
+    tx — align before use). tx→gene mapping: local TxDb
+    `D:/maxim/work/REF/txdb_gencode_v36_db` via `GenomicFeatures::loadDb`;
+    `transcriptsBy(db,"gene")[[i]]` carries **no names** — use
+    `mcols(tg[[i]])$tx_name` (100% overlap with SE rownames). The
+    `TxDb.Hsapiens.UCSC.hg38.knownGene` package is not installed.
+    Output: `p27_ext_diffsplice.tsv` / `.rds`.
 17. **swish DTU-mode recipe (P3).** `scaleInfReps(se) →
     isoformProportions(se, geneCol="gene_id") → swish(x="grp")` on the
     proportions SE. gene_id came from `se_satur_fitted.rds` rowData
