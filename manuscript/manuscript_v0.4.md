@@ -517,14 +517,13 @@ split-half pseudo-contrasts. Null-uniformity diagnostics reveal the
 mechanism of the 130-fold compression — satuRn's null p-values are
 inflated (7.7% vs nominal 5%) by quasi-binomial variance misspecification,
 which breaks regular BH-FDR. Calibrating observed p-values against the
-empirical null restores nominal behaviour and brings the parametric (limma)
-and non-parametric (swish) significant sets into measurable agreement
-(Jaccard 0.759 in the DTU-vs-DTE comparison, stable across four
-independent split seeds: 0.758–0.762, and robust to age-stratified
-splits: 0.760–0.764; the like-for-like DTU-vs-DTU Jaccard is 0.431,
-which we report as a power asymmetry rather than directional conflict).
-DTU FDR can therefore be repaired after the fact, without touching the
-test statistic.
+empirical null restores nominal behaviour and leaves already-calibrated
+frameworks (limma) essentially unchanged. Cross-framework significant-set
+convergence is reported as a secondary observation: the DTU-vs-DTE
+Jaccard is 0.759 (stable across four split seeds and age stratification),
+but the like-for-like DTU-vs-DTU Jaccard is 0.431 — a power asymmetry,
+not directional conflict. DTU FDR can therefore be repaired after the
+fact, without touching the test statistic.
 
 **Availability:** Open-source under the MIT license at
 https://github.com/zhumaxim/TranscriptRatio (Zenodo DOI pending).
@@ -789,7 +788,7 @@ statistic. P2.7 pursues exactly this.
   on 128,956 commonly tested transcripts; Table 13).
 - P2.7 empirical-null calibration layer: tumor split-half nulls for all
   three frameworks, null-uniformity diagnostics, calibrated significance and
-  cross-framework convergence (Table 13b; robustness across split seeds;
+  null-uniformity restoration (Table 13b; robustness across split seeds;
   age-stratified sensitivity; swish in DTU proportion mode).
 
 **Not yet done (do not cite as results):**
@@ -838,16 +837,16 @@ significance at 5%: limma 78,972/152,892; satuRn 72,186/168,141; swish
 78,972 — consistent with limma already being well calibrated; its value
 here is diagnostic and cross-framework comparability.)
 
-**Convergence.** On the 92,557 transcripts tested by all three calibrated
-analyses: limma–swish Jaccard **0.759**, limma–satuRn 0.528, satuRn–swish
-0.501; triple intersection 32,027 transcripts. The parametric (limma)
-and non-parametric (swish) frameworks converge once calibrated; satuRn
-deviates both because it tests a different quantity (ratio usage) and
-because of its variance misspecification.
+**Cross-framework overlap (secondary observation).** On the 92,557
+transcripts tested by all three calibrated analyses: limma–swish Jaccard
+**0.759**, limma–satuRn 0.528, satuRn–swish 0.501; triple intersection
+32,027 transcripts. We do **not** claim this as cross-framework
+convergence: the 0.759 pair compares a DTU test (limma) with a DTE test
+(swish on absolute expression), so it is cross-question agreement. The
+DTU-vs-DTU check below shows the like-for-like figure is far lower.
 
-**DTU-vs-DTU test (swish in proportion mode).** The 0.759 convergence
-above is between a DTU test (limma) and a DTE test (swish on absolute
-expression). To make the comparison like-for-like, we converted swish to
+**DTU-vs-DTU test (swish in proportion mode).** To make the
+comparison like-for-like, we converted swish to
 genuine DTU mode: `scaleInfReps` → `isoformProportions` (within-gene
 isoform proportions; 126,832 transcripts across 21,454 multi-isoform
 genes) → `swish`. This mode is more conservative (observed p < 0.05:
@@ -859,17 +858,20 @@ DTU-vs-DTU Jaccard is **0.431** (limma–swishDTU) and 0.550
 (satuRn–swishDTU), versus 0.759 for the DTU-vs-DTE pair. The disagreement
 is largely a power asymmetry rather than directional conflict: 74.4% of
 swish-DTU's significant set lies within limma's, but swish-DTU detects
-roughly two-thirds as many transcripts. **The honest reading is that the
-0.759 figure measures cross-question agreement (DTU vs DTE), not full
-cross-framework DTU convergence**; like-for-like DTU convergence is
-substantially lower, and we report it as such.
+roughly two-thirds as many transcripts. **The claim of this paper is
+therefore restricted to null-uniformity restoration and FDR repair:**
+calibration makes each framework's null p-values behave as the model
+assumes, and repairs a mis-calibrated framework (satuRn); it does not
+make frameworks that test different quantities agree with each other.
+We report the Jaccard matrix (Table 13b) as a descriptive diagnostic of
+framework overlap, not as a convergence claim.
 
-**Robustness.** The split-half null and the limma–swish convergence were
+**Robustness.** The split-half null and the limma–swish Jaccard were
 recomputed with three additional random seeds (101/202/303, five fresh
 26/25 splits each). Jaccard: 0.758 / 0.760 / 0.762 (original seed
 20261223: 0.759). Null uniformity remained near-nominal for limma
-(0.039–0.048) and swish (0.041–0.059) across seeds. The convergence is
-therefore not an artefact of a single split.
+(0.039–0.048) and swish (0.041–0.059) across seeds. Neither the null
+shapes nor the overlap figure is an artefact of a single split.
 
 **Sensitivity to within-tumour heterogeneity (age-stratified splits).**
 The split-half null assumes the tumour samples are exchangeable, i.e. no
@@ -880,25 +882,25 @@ We rebuilt the limma and swish nulls from age-stratified splits (random
 halves within each age stratum, so every pseudo-contrast is age-balanced)
 and re-ran the calibration. Null uniformity stayed near nominal (limma
 frac<0.05 = 0.036 / 0.044; swish 0.037 / 0.052 for seeds 20261223 / 101),
-and the limma–swish convergence was essentially unchanged: Jaccard 0.764
-/ 0.760 (vs 0.759 / 0.758 unstratified). The calibration layer is
-therefore robust to the only within-tumour covariate this dataset
-records; a purity- or batch-stratified null would require covariates
-SRP229747 does not provide.
+and the limma–swish Jaccard was essentially unchanged: 0.764 / 0.760
+(vs 0.759 / 0.758 unstratified). The calibration layer is therefore
+robust to the only within-tumour covariate this dataset records; a
+purity- or batch-stratified null would require covariates SRP229747 does
+not provide.
 
 **Interpretation and limits.** The calibration layer converts the
 "injection is useless" negative result into an actionable positive one:
 *DTU FDR can be repaired after the fact, without touching the test
 statistic, by calibrating against a split-half empirical null.* Limits:
 (i) the null assumes no strong within-tumour heterogeneity — age-
-stratified splits leave convergence unchanged (above), but purity/batch
-covariates are not recorded in this dataset; (ii) the headline 0.759
-convergence is DTU-vs-DTE cross-question agreement — the like-for-like
-DTU-vs-DTU Jaccard is 0.431 (swish in proportion mode), so calibration
-restores null uniformity but does not by itself reconcile frameworks that
-test different quantities; (iii) calibration cannot rescue a framework
-whose test statistic itself is broken — satuRn's residual deviation after
-calibration (0.53) is consistent with this.
+stratified splits leave the overlap figure unchanged (above), but
+purity/batch covariates are not recorded in this dataset; (ii) the repair
+is per-framework: it restores each framework's own null to nominal
+behaviour, and does not reconcile frameworks that test different
+quantities (DTU-vs-DTU Jaccard 0.431 vs DTU-vs-DTE 0.759); (iii)
+calibration cannot rescue a framework whose test statistic itself is
+broken — satuRn's residual deviation after calibration (0.53) is
+consistent with this.
 
 **Decision guide (positive takeaway).** The diagnosis and the repair yield
 three operational recommendations for DTU practice on inferential-replicate
@@ -915,10 +917,11 @@ data:
    gene-mates carrying real composition changes (satuRn; simulation with
    known truth). Neither route improves FDR.
 3. *Calibrate raw p-values against a split-half empirical null.* This is
-   method-agnostic, leaves well-calibrated frameworks (limma) essentially
-   unchanged, repairs mis-calibrated ones, and brings parametric and
-   non-parametric frameworks into measurable agreement (Jaccard 0.759,
-   stable 0.758–0.764 across split seeds and age stratification).
+   method-agnostic and per-framework: it leaves well-calibrated frameworks
+   (limma) essentially unchanged and repairs mis-calibrated ones (satuRn),
+   with results stable across split seeds and age stratification. Use the
+   cross-framework Jaccard as a diagnostic of how much frameworks overlap
+   — not as evidence that they agree.
 
 ---
 
@@ -986,8 +989,10 @@ collapses in the high-uncertainty quartile — and simulation shows what it
 removes is mostly real signal.
 
 **Table 13b. Empirical-null calibration (P2.7). Null sizes: limma 764,460;
-satuRn 836,383; swish 547,660. Robustness across split seeds 101/202/303
-plus the original seed 20261223.**
+satuRn 836,383; swish 547,660 (DTU mode 394,820). Robustness across split
+seeds 101/202/303 plus the original seed 20261223. The Jaccard block is a
+descriptive overlap diagnostic, not a convergence claim: rows mixing DTU
+and DTE tests are cross-question comparisons.**
 
 | Quantity | limma | satuRn | swish |
 |---|---|---|---|
@@ -996,10 +1001,10 @@ plus the original seed 20261223.**
 
 | Pair | Jaccard (seed 20261223) | 101 | 202 | 303 |
 |---|---|---|---|---|
-| limma–swish (DTE) | **0.759** | 0.758 | 0.760 | 0.762 |
+| limma–swish (DTE; cross-question) | 0.759 | 0.758 | 0.760 | 0.762 |
 | limma–swish, age-stratified | 0.764 | 0.760 | — | — |
-| limma–swishDTU (proportion mode) | 0.431 | — | — | — |
-| satuRn–swishDTU (proportion mode) | 0.550 | — | — | — |
+| limma–swishDTU (like-for-like DTU) | 0.431 | — | — | — |
+| satuRn–swishDTU (like-for-like DTU) | 0.550 | — | — | — |
 | limma–satuRn | 0.528 | — | — | — |
 | satuRn–swish | 0.501 | — | — | — |
 | Triple intersection | 32,027 tx | — | — | — |
@@ -1026,8 +1031,9 @@ flat-high — the mechanism groundwork for why injection cannot work.
 satuRn inflated.
 (c) Null-uniformity bar chart: fraction of split-half null p-values below
 0.05 per framework, against the nominal 0.05 line — satuRn inflated.
-(d) Convergence heat map of calibrated significant sets (Jaccard matrix,
-Table 13b), including the DTU-vs-DTU row (swish in proportion mode).
+(d) Framework-overlap heat map of calibrated significant sets (Jaccard
+matrix, Table 13b), including the DTU-vs-DTU row (swish in proportion
+mode); descriptive diagnostic, not a convergence claim.
 
 ---
 
@@ -1084,9 +1090,10 @@ Table 13b), including the DTU-vs-DTU row (swish in proportion mode).
 14. **swish is DTE by default; DTU mode requires explicit conversion.**
     It tests transcript-level expression change, not usage/ratio change.
     In P2.6/P2.7 it serves as the non-parametric reference framework; do
-    not describe its convergence with limma DTU as a DTU-vs-DTU agreement.
+    not describe its overlap with limma DTU as cross-framework convergence.
     P3 later added the DTU mode (recipe below); the DTU-vs-DTU Jaccard
-    (0.431) must be reported alongside the DTE-mode 0.759.
+    (0.431) must be reported alongside the DTE-mode 0.759, and the paper's
+    claim is null-uniformity restoration, not convergence.
 15. **P2.7 calibration direction.** `p_cal = F_null(p_obs)` (null empirical
     CDF); the first implementation used `1 − F_null(p_obs)`, which inverted
     significance (smallest p-values mapped to ≈ 1). The uniformity
@@ -1096,6 +1103,14 @@ Table 13b), including the DTU-vs-DTU row (swish in proportion mode).
     Do not restore the injection evaluation to Results prominence; the
     paper's positive claim is the anti-calibration diagnosis and the
     method-agnostic empirical-null repair.
+18. **The calibration claim is deliberately narrow.** The positive claim is
+    *null-uniformity restoration and per-framework FDR repair*, not
+    cross-framework convergence. Do not re-expand it to "frameworks
+    converge after calibration": the like-for-like DTU-vs-DTU Jaccard is
+    0.431, the 0.759 figure is a DTU-vs-DTE cross-question comparison, and
+    the Jaccard matrix is reported as a descriptive overlap diagnostic
+    only. If a future analysis shows genuine DTU-vs-DTU convergence, the
+    claim may be widened then — on that evidence, not before.
 17. **swish DTU-mode recipe (P3).** `scaleInfReps(se) →
     isoformProportions(se, geneCol="gene_id") → swish(x="grp")` on the
     proportions SE. gene_id came from `se_satur_fitted.rds` rowData
