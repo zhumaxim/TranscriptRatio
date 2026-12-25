@@ -15,22 +15,22 @@ placed after Part I's Discussion) adds the new SRP229747 empirical work:
 Salmon 2.14 Gibbs re-quantification of 100 LUAD/normal samples,
 hand-constructed inferential-replicate SummarizedExperiment, and a verified
 head-to-head of swish (DTE) vs satuRn (DTU) that motivates the
-uncertainty-informed moderated-t design. Note: some Part I text carries
-encoding artefacts from an earlier PowerShell-pipe conversion; these are
-left untouched to preserve the historical record and will be cleaned at
-submission.*
+uncertainty-informed moderated-t design. Note: an earlier version of Part I
+carried encoding artefacts from a PowerShell-pipe conversion; these have been
+fully repaired in v0.4 (Part I restored from the clean pre-corruption text,
+byte-verified against the corrupted backup).*
 
 ---
 
 # PART I — The compositional TranscriptRatio workflow (v0.3 record)
 
-﻿# TranscriptRatio: a compositional differential-transcript-usage workflow with integrated ratio clustering and incremental prognostic assessment
+# TranscriptRatio: a compositional differential-transcript-usage workflow with integrated ratio clustering and incremental prognostic assessment
 
 **Maxim Zhu**
 
-Independent researcher 路 zhu.maxim@gmail.com
+Independent researcher · zhu.maxim@gmail.com
 
-*Manuscript draft v0.3 鈥?2026-12-16. Revision relative to v0.2: corrected a
+*Manuscript draft v0.3 — 2026-12-16. Revision relative to v0.2: corrected a
 column-selection error in the diffSplice head-to-head (we had extracted the
 intercept column instead of the group contrast, which had produced a spurious
 "calibration advantage" for TranscriptRatio); with the corrected contrast both
@@ -49,8 +49,8 @@ negative control. Retains v0.2's honest-negative-results framing.*
 major layer of transcriptomic regulation by construction: a regulatory event
 that raises one isoform of a gene while lowering another leaves the gene's
 total expression unchanged, yet can substantially alter proteome composition.
-Within-gene transcript abundances form a *composition* 鈥?a vector of parts
-carrying only relative information 鈥?and analyses that ignore this structure
+Within-gene transcript abundances form a *composition* — a vector of parts
+carrying only relative information — and analyses that ignore this structure
 conflate abundance with composition. Count-based pipelines applied to
 transcript totals misread the compositional cascade of a pure proportion
 shift as regulation of unaffected transcripts, while existing exon/transcript
@@ -65,11 +65,11 @@ structure, and nested Cox models quantifying the incremental prognostic value
 of ratio features over gene-level expression. In a simulation with known
 truth classes, TranscriptRatio achieved 100% power for actively switched
 transcripts at a 4.8% false-discovery rate under pure proportion shifts,
-whereas abundance-based methods (edgeR, DESeq2) reported 25鈥?6% false
+whereas abundance-based methods (edgeR, DESeq2) reported 25–36% false
 positives on unaffected genes. A corrected head-to-head against the count-based
 limma/edgeR `diffSplice` pipeline shows the two methods are statistically
-comparable 鈥?similar null calibration in simulation (FDR 鈮?0.05 for both) and
-overlapping, moderate effect sizes on real RSEM expected counts 鈥?and we make
+comparable — similar null calibration in simulation (FDR ≈ 0.05 for both) and
+overlapping, moderate effect sizes on real RSEM expected counts — and we make
 no comparative-advantage claim; an earlier draft's apparent calibration
 advantage was an artefact of our own misuse of `diffSplice` (intercept vs
 group-contrast column), which we document and retract. Robustness analyses
@@ -100,16 +100,16 @@ The canonical unit of RNA-seq differential expression is the gene. Yet a
 single gene frequently produces multiple transcripts whose relative
 abundances differ across tissues, developmental stages, and disease states.
 When the *ratio* between isoforms changes while the gene's total output stays
-constant, gene-level analysis records no signal 鈥?even though the cell has
+constant, gene-level analysis records no signal — even though the cell has
 effectively switched one protein variant for another. This *transcript
 switching* is increasingly recognised as a distinct regulatory layer, and
 transcript-usage changes have been implicated in cancer progression.
 
 Two families of methods address transcript-level regulation, each with a
 blind spot relevant here. Count-based differential transcript usage (DTU)
-pipelines 鈥?exemplified by the limma `diffSplice` workflow on
+pipelines — exemplified by the limma `diffSplice` workflow on
 `voomLmFit`-transformed data, and by feature-level count models in DEXSeq and
-DRIMSeq 鈥?test whether transcript usage differs between conditions. These
+DRIMSeq — test whether transcript usage differs between conditions. These
 tools are powerful and well maintained, but they are built around feature-
 level modelling of counts rather than the compositional geometry of
 within-gene proportions, and they typically require integer counts and
@@ -120,10 +120,10 @@ mechanically displaced as their neighbours gain or lose share, and
 total-abundance tests misread this compositional cascade as regulation.
 
 We introduce **TranscriptRatio**, a workflow in which the transcript
-*proportion* 鈥?not the transcript total 鈥?is the object of inference, and in
+*proportion* — not the transcript total — is the object of inference, and in
 which the proportion vector is treated explicitly as a composition. The
-statistical core 鈥?CLR transformation followed by moderated *t*-statistics
-鈥?is not itself novel: log-ratio transforms are standard in compositional
+statistical core — CLR transformation followed by moderated *t*-statistics
+— is not itself novel: log-ratio transforms are standard in compositional
 data analysis, and moderated *t*-tests are standard in genomics. Our
 contribution is the *integration and engineering* of this pipeline into a
 practical DTU workflow: (i) within-gene proportion computation directly from
@@ -134,7 +134,7 @@ modules; (iv) an incremental-prognosis module with nested Cox models and,
 importantly, pre-specified feature-selection rules and leave-one-cohort-out
 validation to discipline the post-hoc temptation that survival subgroups
 invite; and (v) streaming extraction of gene blocks from very large
-transcript matrices (198,619 transcripts 脳 10,535 samples) without loading
+transcript matrices (198,619 transcripts × 10,535 samples) without loading
 them into memory. We benchmark the pipeline against abundance-based and
 usage-based methods on simulations with known truth, including a corrected
 head-to-head against the `diffSplice` workflow, and apply it pan-cancer to
@@ -142,12 +142,12 @@ TCGA with *KAZN* as the core case study.
 
 We position TranscriptRatio as a practical *application* contribution rather
 than a methodological one: the statistical core is assembled from established
-compositional and moderated-*t* machinery, and a corrected head-to-head (搂2.3)
+compositional and moderated-*t* machinery, and a corrected head-to-head (§2.3)
 shows it is statistically comparable to the established `diffSplice` route
-rather than superior to it. Its value proposition is workflow-level 鈥?TPM-style
+rather than superior to it. Its value proposition is workflow-level — TPM-style
 input without integer counts or `catchRSEM`, within-gene proportion geometry,
 ratio-structure clustering, memory-safe streaming on very large matrices, and
-a pre-specified, leave-one-cohort-out-disciplined prognosis module 鈥?and we
+a pre-specified, leave-one-cohort-out-disciplined prognosis module — and we
 report the negative and correction-laden results (LOCO uniformly negative;
 retracted calibration-advantage claim; housekeeping genes not inert) with the
 same prominence as the positive ones.
@@ -172,11 +172,11 @@ total but not composition does not.
 Two complementary outputs characterise the ratio structure. First,
 `cluster_tx` hierarchically clusters the correlation matrix of transcript
 ratios, separating co-regulated isoform modules. Second, `survival_increment`
-fits nested Cox models 鈥?a base model on gene-level expression and a full
-model adding ratio feature(s) 鈥?reporting the likelihood-ratio test (LRT),
+fits nested Cox models — a base model on gene-level expression and a full
+model adding ratio feature(s) — reporting the likelihood-ratio test (LRT),
 change in AIC, and change in Harrell's C-index. For large matrices,
 `extract_gene_block` streams only the rows of interest (chunked `data.table`
-reads), so a 198,619-transcript 脳 10,535-sample matrix can be interrogated
+reads), so a 198,619-transcript × 10,535-sample matrix can be interrogated
 gene by gene without loading it into memory.
 
 ### 2.2 Benchmarking against abundance-based and usage-based methods
@@ -190,23 +190,24 @@ truth classes: *active* (actively switched transcripts), *passive*
 
 Under a **strict null** (identical proportions, totals, and library sizes
 between groups), all five methods controlled the false discovery rate at
-5鈥?.5% at 伪 = 0.05, confirming that the CLR + moderated-*t* pipeline is well
+5–6.5% at α = 0.05, confirming that the CLR + moderated-*t* pipeline is well
 calibrated when no signal is present (Table 1).
 
-Under a **ratio-shift** scenario (40% of genes had 1鈥? transcripts actively
+Under a **ratio-shift** scenario (40% of genes had 1–3 transcripts actively
 shifted by |log2FC| = 0.8 with gene-internal re-normalisation; gene totals and
 library sizes matched), TranscriptRatio was the only method to simultaneously
 achieve low false positives on unaffected genes (5.1%) and full power on
 actively switched transcripts (100%) (Table 2). The abundance-based methods
 edgeR and DESeq2 produced 25.2% and 36.3% false positives on *nullgene*
-transcripts 鈥?the compositional cascade of a pure proportion shift misread as
+transcripts — the compositional cascade of a pure proportion shift misread as
 abundance change. DRIMSeq was conservative (42% power), and DEXSeq was the
 closest competitor (4.9% FDR, 95% power).
 
 ### 2.3 Head-to-head with the count-based diffSplice pipeline
 
 To position the workflow against the standard count-based DTU route, we
-implemented the `diffSplice` pipeline (DGEList 鈫?TMM normalisation 鈫?`voomLmFit` 鈫?`limma::diffSplice` with gene identifiers) and compared it with
+implemented the `diffSplice` pipeline (DGEList → TMM normalisation →
+`voomLmFit` → `limma::diffSplice` with gene identifiers) and compared it with
 TranscriptRatio both in simulation and on real transcript quantifications.
 This comparison went through an important correction that we document here
 because it changes the interpretation materially.
@@ -216,14 +217,15 @@ we extracted the per-transcript moderated *t* *P*-values as the first column
 of `diffSplice`'s output matrix. `diffSplice` returns a two-column matrix:
 the first column is the *intercept* (a test that a transcript's usage differs
 from the gene average across all samples) and the second is the *group
-contrast* (feature log-fold-change versus the gene-mean log-fold-change) 鈥?the quantity that answers the DTU question. Using the intercept column
+contrast* (feature log-fold-change versus the gene-mean log-fold-change) —
+the quantity that answers the DTU question. Using the intercept column
 produced a spurious signature of null over-rejection: under a strict null
-the apparent false-discovery rate was 鈮?.95 and moderated *t* statistics
-reached |t| 鈮?85鈥?45, in both our simulator and on real RSEM expected counts.
+the apparent false-discovery rate was ≈0.95 and moderated *t* statistics
+reached |t| ≈ 85–145, in both our simulator and on real RSEM expected counts.
 We diagnosed this as a bug in our invocation, not a property of `diffSplice`
 (`benchmarks/diag_diffsplice_coef2.R`). With the correct contrast column, the
-same strict-null simulation is well calibrated (per-transcript FDR 鈮?0.05,
-max |t| 鈮?3.6), matching TranscriptRatio's calibration. All `diffSplice`
+same strict-null simulation is well calibrated (per-transcript FDR ≈ 0.05,
+max |t| ≈ 3.6), matching TranscriptRatio's calibration. All `diffSplice`
 numbers reported below use the corrected contrast column.
 
 **Simulation (corrected).** On the v5 simulator (independent negative-binomial
@@ -238,18 +240,18 @@ simulated data with known truth.
 **Real data (corrected).** We ran both methods on the Xena
 `TcgaTargetGtex_expected_count` matrix (RSEM expected counts, fractional EM
 values), restricted to the same 10 multi-transcript genes (148 transcripts;
-CEBPA excluded as single-transcript) and 9,908 TCGA tumour (鈭?1) versus
-normal (鈭?1) samples. Because expected counts are fractional, `voomLmFit` is
+CEBPA excluded as single-transcript) and 9,908 TCGA tumour (−01) versus
+normal (−11) samples. Because expected counts are fractional, `voomLmFit` is
 the documented non-integer route; we note that the Baldoni et al. (2025)
 workflow additionally recommends `catchRSEM` to divide out quantification
 uncertainty, which was not available for our R version and is therefore not
-applied 鈥?a caveat that cuts against `diffSplice`'s calibration on these
+applied — a caveat that cuts against `diffSplice`'s calibration on these
 inputs, not ours. Samples with zero library size within a gene block were
 dropped (one, for *BCL2L1*) and both methods were applied to the same
 samples. On real data the two methods are again broadly consistent
-(Table 5b): `diffSplice` produced moderated *t* statistics of |t| = 4.9鈥?8.7
-with 43鈥?2% of transcripts significant at FDR < 0.05, and TranscriptRatio
-produced |t| = 3.7鈥?3.3 with 43鈥?00% significant. TranscriptRatio flagged a
+(Table 5b): `diffSplice` produced moderated *t* statistics of |t| = 4.9–18.7
+with 43–82% of transcripts significant at FDR < 0.05, and TranscriptRatio
+produced |t| = 3.7–13.3 with 43–100% significant. TranscriptRatio flagged a
 somewhat higher fraction of significant transcripts in most genes, but with
 smaller effect sizes; without ground-truth usage labels on real data we
 cannot determine which is more accurate, and we make no comparative claim.
@@ -258,7 +260,7 @@ cannot determine which is more accurate, and we make no comparative claim.
 that TranscriptRatio and `diffSplice` are statistically comparable: similar
 null calibration in simulation, similar moderate effect sizes and overlapping
 detections on real data. TranscriptRatio's distinguishing features are not
-statistical superiority but workflow convenience 鈥?TPM-style abundance input
+statistical superiority but workflow convenience — TPM-style abundance input
 without integer counts or `catchRSEM`, within-gene proportion computation,
 ratio-structure clustering, and an integrated (pre-specified, LOCO-validated)
 incremental-prognosis module. We present the corrected comparison precisely
@@ -286,7 +288,7 @@ reasoning that their within-gene transcript proportions should be stable
 between tumour and normal tissue. They were not: of 11 *GAPDH* transcripts,
 10 were significant at *P* < 0.05 (max |logFC| = 0.75), and of 13 *ACTB*
 transcripts, 9 were significant (max |logFC| = 1.17). Two interpretations are
-possible 鈥?the proportion test may be anti-conservative, or housekeeping
+possible — the proportion test may be anti-conservative, or housekeeping
 genes genuinely undergo transcript-usage shifts in tumours (isoform changes
 of GAPDH and ACTB have been reported in cancer contexts). We note that the
 per-transcript effects were mostly small in absolute proportion terms, and
@@ -323,19 +325,19 @@ Contrasting the proportion (ratio) test against a total-abundance test
 *KAZN* the ratio test flagged a higher fraction of significant transcripts
 than the total test (mean 0.88 vs 0.57). The dissociation was steepest in
 STAD, where the ratio test reached a maximum |logFC| of 1.54 while the total
-test reached only 0.32 鈥?evidence that the *KAZN* signal in stomach cancer is
+test reached only 0.32 — evidence that the *KAZN* signal in stomach cancer is
 compositional rather than abundance-driven.
 
 ### 2.7 KAZN transcript-level biology
 
 At the transcript level in LUAD, the *KAZN* ratio results were coherent:
-ENST00000376030.6 (logFC = 鈭?.97, *P* = 3脳10鈦宦测伕) and ENST00000400797.3
-(logFC = 鈭?.17, *P* = 8脳10鈦宦光伔) were strongly down, while ENST00000376028.8
-(+1.04) and ENST00000503743.5 (+1.03) were strongly up 鈥?a coordinated
+ENST00000376030.6 (logFC = −0.97, *P* = 3×10⁻²⁸) and ENST00000400797.3
+(logFC = −1.17, *P* = 8×10⁻¹⁷) were strongly down, while ENST00000376028.8
+(+1.04) and ENST00000503743.5 (+1.03) were strongly up — a coordinated
 down/up restructuring rather than scattered noise. Two minor isoforms behaved
 differently by cohort: ENST00000361144.9 was not significant in LUAD but
-significantly down in KIRP (logFC = 鈭?.75, *P* = 9脳10鈦烩伒), and
-ENST00000400798.6 鈥?the most abundant *KAZN* transcript 鈥?was largely
+significantly down in KIRP (logFC = −0.75, *P* = 9×10⁻⁵), and
+ENST00000400798.6 — the most abundant *KAZN* transcript — was largely
 non-significant across cohorts, consistent with a stable dominant isoform
 whose relative share shifts without itself being re-regulated. These
 transcript-level directions are the basis of the survival features examined
@@ -352,17 +354,17 @@ two transcripts whose proportions maximise within-cohort variance; (ii) `pc1`,
 the first principal component of the proportion matrix.
 
 Under `var_top2`, the switching feature was significant in **KIRP** (LRT
-*P* = 0.007, 螖C-index = +0.019) and **LUAD** (*P* = 0.028, 螖C-index = +0.021,
+*P* = 0.007, ΔC-index = +0.019) and **LUAD** (*P* = 0.028, ΔC-index = +0.021,
 consistent with the direction-based score's *P* = 0.026), and non-significant
 elsewhere. Under `pc1`, KIRC (*P* = 0.010), LUSC (*P* = 0.012) and KIRP
-(*P* = 0.034) were significant 鈥?but KIRC and LUSC were *not* significant
+(*P* = 0.034) were significant — but KIRC and LUSC were *not* significant
 under `var_top2`, demonstrating that the choice of pre-specified rule
 materially changes which cohorts appear informative (Table 6).
 
 To test generalisability we performed leave-one-cohort-out (LOCO)
 validation: the switching feature was fitted in five cohorts and tested in
 the held-out sixth. **All six hold-outs were negative** (LRT *P* = 1,
-螖AIC = 鈭?, 螖C-index = 0; Table 7). The cohort-specific signals do not
+ΔAIC = −2, ΔC-index = 0; Table 7). The cohort-specific signals do not
 transfer. We read this uniformly negative result strictly: if the switching
 survival association were a generalisable biological signal it should show at
 least partial transferability across cohorts; its complete absence here is
@@ -375,10 +377,10 @@ report the negative result rather than selecting the positive cohorts.
 
 Because the CLR requires log-ratios, a pseudocount is added before
 transformation. On a sparse, zero-inflated simulation matrix (15% exact
-zeros), varying the floor (10鈦烩伕鈥?0鈦烩伌) had no effect on results, confirming
-the default floor of 10鈦烩伓 is robust. The pseudocount mattered more: raising
-it from 10鈦烩伌 to 1 increased the number of nominally significant transcripts
-(11 鈫?17) but collapsed the median absolute logFC (0.58 鈫?0.04), i.e., large
+zeros), varying the floor (10⁻⁸–10⁻⁴) had no effect on results, confirming
+the default floor of 10⁻⁶ is robust. The pseudocount mattered more: raising
+it from 10⁻⁴ to 1 increased the number of nominally significant transcripts
+(11 → 17) but collapsed the median absolute logFC (0.58 → 0.04), i.e., large
 pseudocounts manufacture marginal significance by diluting true effects
 toward zero (Table 8). The default of 0.01 (TPM scale) sits in the regime
 where effects are preserved and log-of-zero is avoided.
@@ -389,8 +391,8 @@ where effects are preserved and log-of-zero is avoided.
 
 Transcript proportion reprogramming is a real and quantifiable regulatory
 layer that gene-level analysis cannot see. TranscriptRatio's contribution is
-not a new statistic 鈥?CLR transforms and moderated *t*-tests are established
-鈥?but an integrated, memory-safe workflow that makes compositional DTU
+not a new statistic — CLR transforms and moderated *t*-tests are established
+— but an integrated, memory-safe workflow that makes compositional DTU
 practical on transcript TPM matrices without raw counts, with clustering and
 an incrementally-disciplined prognosis module attached. The benchmarking
 shows the practical consequence of the abundance/composition confusion: when
@@ -401,7 +403,7 @@ and controls error.
 Several limitations merit emphasis, several of them newly quantified in this
 revision. **First**, the head-to-head against `diffSplice` is a corrected,
 comparative benchmark, not an advantage claim: after fixing a column-selection
-error in our invocation (intercept vs group-contrast column; 搂2.3), the two
+error in our invocation (intercept vs group-contrast column; §2.3), the two
 methods show comparable null calibration in simulation and overlapping,
 moderate effect sizes on real data. An earlier draft's apparent calibration
 advantage was an artefact of our misuse and has been retracted. Two residual
@@ -412,13 +414,13 @@ comparison lacks ground-truth usage labels, so it is descriptive only.
 **Second**, the incremental survival analysis is qualified and largely
 negative: pre-specified features are significant in LUAD and KIRP under one
 rule, but the significant cohorts depend on the selection rule, and
-leave-one-cohort-out validation was uniformly negative 鈥?*KAZN* switching
+leave-one-cohort-out validation was uniformly negative — *KAZN* switching
 survival signals do not transfer across cohorts, and we do not claim a
 generalisable prognostic utility for the `survival_increment` module.
 **Third**, housekeeping genes GAPDH and ACTB
 showed significant proportion shifts in tumour versus normal, and 30 random
 multi-transcript genes were likewise mostly significant in the same contrast
-(79% at *P* < 0.05, small effect sizes) 鈥?so neither housekeeping nor random
+(79% at *P* < 0.05, small effect sizes) — so neither housekeeping nor random
 genes can serve as assumed-inert negative controls for tumour-vs-normal;
 calibration evidence comes from simulated truths and a within-tumour
 split-half control (4.25% significant, nominal level). **Fourth**, the CLR + moderated-*t* approach treats
@@ -435,14 +437,15 @@ Where DEXSeq/DRIMSeq/`diffSplice` excel at feature-level usage with count
 models, TranscriptRatio offers a composition-first workflow on TPM inputs
 with ratio-structure clustering and an integrated, pre-specified
 incremental-prognosis test, packaged for memory-safe use on very large
-transcript matrices. We hope the framework, its honest benchmarking 鈥?including results that cut against it 鈥?will support broader adoption of
+transcript matrices. We hope the framework, its honest benchmarking —
+including results that cut against it — will support broader adoption of
 proportion-aware transcriptomics.
 
 ---
 
 ## 4 Availability and implementation
 
-TranscriptRatio is an R package (鈮?4.1) released under the MIT license.
+TranscriptRatio is an R package (≥ 4.1) released under the MIT license.
 Source code, documentation, vignette, benchmark scripts, and data-source
 provenance are available at https://github.com/zhumaxim/TranscriptRatio
 (release v0.1.0; Zenodo DOI to be assigned). All external datasets are
@@ -1036,7 +1039,7 @@ Table 13b).
 
 ## Tables
 
-**Table 1. Type-I error under the strict null (FDR at 伪 = 0.05).**
+**Table 1. Type-I error under the strict null (FDR at α = 0.05).**
 
 | Method | FDR |
 |---|---|
@@ -1075,32 +1078,32 @@ FDR < 0.05).**
 **Table 4. Incremental prognostic value of the switching-direction score
 (nested Cox, overall survival; direction-based features).**
 
-| Cohort | n | LRT P | 螖AIC | 螖C-index |
+| Cohort | n | LRT P | ΔAIC | ΔC-index |
 |---|---|---|---|---|
 | LUAD | 500 | 0.026 | +2.98 | +0.028 |
 | STAD | 388 | 0.074 | +1.19 | +0.030 |
 | BRCA | 1077 | 0.081 | +1.04 | +0.015 |
-| KIRC | 528 | 0.269 | 鈭?.78 | +0.007 |
-| KIRP | 285 | 0.482 | 鈭?.50 | +0.026 |
-| LUSC | 491 | 0.894 | 鈭?.98 | 鈭?.000 |
+| KIRC | 528 | 0.269 | −0.78 | +0.007 |
+| KIRP | 285 | 0.482 | −1.50 | +0.026 |
+| LUSC | 491 | 0.894 | −1.98 | −0.000 |
 
 **Table 5a. Simulated head-to-head with the count-based diffSplice pipeline
-(corrected contrast column; FDR at 伪 = 0.05). The two methods are statistically
-comparable; see 搂2.3 for the column-selection correction.**
+(corrected contrast column; FDR at α = 0.05). The two methods are statistically
+comparable; see §2.3 for the column-selection correction.**
 
 | Scenario | Method | fdr_null | power_active |
 |---|---|---|---|
-| Strict null | TranscriptRatio | 0.056 | 鈥?|
-| Strict null | diffSplice | 0.053 | 鈥?|
+| Strict null | TranscriptRatio | 0.056 | — |
+| Strict null | diffSplice | 0.053 | — |
 | Ratio shift | TranscriptRatio | 0.048 | 1.000 |
 | Ratio shift | diffSplice | 0.051 | 0.975 |
 
 **Table 5b. Real-data head-to-head on Xena TCGA/GTEx expected counts
-(corrected contrast column; RSEM EM fractional counts; TCGA tumour 鈭?1 vs
-normal 鈭?1; 9,908 samples, 10 genes, 148 transcripts; frac = fraction of
+(corrected contrast column; RSEM EM fractional counts; TCGA tumour −01 vs
+normal −11; 9,908 samples, 10 genes, 148 transcripts; frac = fraction of
 transcripts significant at FDR < 0.05; max|t| = maximum absolute moderated
-*t* across the gene's transcripts). Descriptive only 鈥?no ground-truth usage
-labels exist, so this is not a power/FDR comparison (搂2.3).**
+*t* across the gene's transcripts). Descriptive only — no ground-truth usage
+labels exist, so this is not a power/FDR comparison (§2.3).**
 
 | Gene | n_tx | TR frac | TR max\|t\| | diffSplice frac | diffSplice max\|t\| |
 |---|---|---|---|---|---|
@@ -1116,31 +1119,31 @@ labels exist, so this is not a power/FDR comparison (搂2.3).**
 | TPM1 | 33 | 0.73 | 13.3 | 0.61 | 18.7 |
 
 TR = TranscriptRatio. `catchRSEM` (Baldoni et al. 2025) was not applied
-(availability caveat, 搂2.3).
+(availability caveat, §2.3).
 
 **Table 6. Pre-specified survival feature rules (nested Cox; direction-
 independent selection).**
 
-| Cohort | n | var_top2 LRT P | 螖C | pc1 LRT P | 螖C |
+| Cohort | n | var_top2 LRT P | ΔC | pc1 LRT P | ΔC |
 |---|---|---|---|---|---|
-| KIRC | 526 | 0.779 | 鈭?.001 | **0.010** | 鈭?.001 |
-| LUAD | 498 | **0.028** | +0.021 | 0.710 | 鈭?.000 |
+| KIRC | 526 | 0.779 | −0.001 | **0.010** | −0.001 |
+| LUAD | 498 | **0.028** | +0.021 | 0.710 | −0.000 |
 | KIRP | 284 | **0.007** | +0.019 | **0.034** | +0.008 |
 | LUSC | 489 | 0.105 | +0.006 | **0.012** | +0.048 |
-| STAD | 387 | 0.353 | 鈭?.008 | 0.089 | +0.065 |
+| STAD | 387 | 0.353 | −0.008 | 0.089 | +0.065 |
 | BRCA | 1072 | 0.437 | +0.037 | 0.932 | +0.008 |
 
 **Table 7. Leave-one-cohort-out validation of the switching feature (all
 hold-outs negative).**
 
-| Held out | n_train | n_test | LRT P | 螖AIC | 螖C-index |
+| Held out | n_train | n_test | LRT P | ΔAIC | ΔC-index |
 |---|---|---|---|---|---|
-| KIRC | 2805 | 526 | 1.000 | 鈭? | 0 |
-| LUAD | 2822 | 498 | 1.000 | 鈭? | 0 |
-| KIRP | 3047 | 284 | 1.000 | 鈭? | 0 |
-| LUSC | 2837 | 489 | 1.000 | 鈭? | 0 |
-| STAD | 2921 | 387 | 1.000 | 鈭? | 0 |
-| BRCA | 2243 | 1072 | 1.000 | 鈭? | 0 |
+| KIRC | 2805 | 526 | 1.000 | −2 | 0 |
+| LUAD | 2822 | 498 | 1.000 | −2 | 0 |
+| KIRP | 3047 | 284 | 1.000 | −2 | 0 |
+| LUSC | 2837 | 489 | 1.000 | −2 | 0 |
+| STAD | 2921 | 387 | 1.000 | −2 | 0 |
+| BRCA | 2243 | 1072 | 1.000 | −2 | 0 |
 
 **Table 8. Pseudocount / floor sensitivity on a sparse zero-inflated
 simulation matrix (15% exact zeros).**
@@ -1166,7 +1169,7 @@ incremental-prognosis test.
 abundance-based methods produce false positives on unaffected genes.
 
 **Fig 3. Pan-cancer ratio reprogramming.** Bubble plot of significant-
-transcript fraction (fill) and max |logFC| (size) across 10 genes 脳 cohorts;
+transcript fraction (fill) and max |logFC| (size) across 10 genes × cohorts;
 *KAZN* core panel.
 
 **Fig 4. Ratio vs total, and KAZN transcript structure.** (a) Ratio vs
@@ -1175,12 +1178,12 @@ proportions across cohorts, with LUAD-level directions annotated.
 
 **Fig 5. Head-to-head with diffSplice (to be produced; corrected contrast
 column).** (a) Simulated: null FDR and active power for TranscriptRatio vs
-`diffSplice` 鈥?the two are comparable (no advantage claim; see 搂2.3). (b) Real
+`diffSplice` — the two are comparable (no advantage claim; see §2.3). (b) Real
 data: per-gene fraction significant and max |t| for TranscriptRatio vs
 `diffSplice` on Xena expected counts (TCGA tumour vs normal), descriptive only.
 
 **Fig 6. Survival robustness (to be produced).** (a) Pre-specified feature
-rules (var_top2 vs pc1) by cohort. (b) Leave-one-cohort-out validation 鈥?all
+rules (var_top2 vs pc1) by cohort. (b) Leave-one-cohort-out validation — all
 negative. (c) Pseudocount sensitivity.
 
 ---
@@ -1192,43 +1195,44 @@ negative. (c) Pseudocount sensitivity.
    <group-contrast>]`. All v0.2 benchmarks extracted `[,1]` (the intercept /
    average-usage test) instead of `[,2]` (the DTU group contrast), which
    produced a spurious "diffSplice over-rejects under the null" signature
-   (null FDR 鈮?0.95, |t| up to 145) in both simulation and real data. With
-   `[,2]` the null is well calibrated (FDR 鈮?0.05, |t| 鈮?3.6) and the two
+   (null FDR ≈ 0.95, |t| up to 145) in both simulation and real data. With
+   `[,2]` the null is well calibrated (FDR ≈ 0.05, |t| ≈ 3.6) and the two
    methods are statistically comparable. Diagnosis:
    `benchmarks/diag_diffsplice_coef2.R`, `diag_diffsplice_null_cause.R`,
    `diag_diffsplice_robust.R`. v5 sim + real-data head-to-head re-run with the
    fix (`sim_benchmark_v5_diffsplice.R`, `real_counts_step2_head2head.R`).
    **The v0.2 "calibration advantage" narrative is RETRACTED.** Do not restore
-   it. 搂2.3, Table 5a/5b, Abstract, and limitations updated accordingly.
+   it. §2.3, Table 5a/5b, Abstract, and limitations updated accordingly.
 2. **catchRSEM not applied.** The Baldoni et al. (2025) `diffSplice` workflow
    recommends `catchRSEM` on RSEM inputs to divide out quantification
    uncertainty; `catchRSEM` is not installable for R 4.6.1 here (no matching
    build). This caveat cuts against `diffSplice`'s calibration on our real
-   inputs, not ours; stated in 搂2.3. If a reviewer demands it, note the
+   inputs, not ours; stated in §2.3. If a reviewer demands it, note the
    availability blocker rather than faking it.
 3. **Empirical negative control (v0.3, COMPLETE):** `benchmarks/negctl_random_extract.R`
    samples 30 random multi-transcript genes (seed 20261216; 212 transcripts)
    from the 15 GB TPM matrix. Two analyses: (a) tumour-vs-normal
    (`benchmarks/negctl_calibration_test.R` -> `negctl_calibration_results.tsv`):
    79% significant at *P* < 0.05, 78% at BH-FDR < 0.05, 26/30 genes with >=1
-   FDR-significant transcript, but effects small (median |logFC| = 0.16) 鈥?   random genes are NOT a valid null for tumour-vs-normal (real isoform
+   FDR-significant transcript, but effects small (median |logFC| = 0.16) —
+   random genes are NOT a valid null for tumour-vs-normal (real isoform
    switching is ubiquitous). (b) within-tumour split-half constructive null
    (`benchmarks/negctl_splithalf_test.R` -> `negctl_splithalf_results.tsv`):
    4,593 vs 4,593 random tumour halves give 4.25% at *P* < 0.05 and 0.94% at
-   BH-FDR < 0.05 (median |logFC| = 0.014; 2/30 genes) 鈥?calibration confirmed
-   at nominal level. Reported in 搂2.5. Note: the extraction script had to be
+   BH-FDR < 0.05 (median |logFC| = 0.014; 2/30 genes) — calibration confirmed
+   at nominal level. Reported in §2.5. Note: the extraction script had to be
    fixed twice (version-stripping match bug; header read via `fread(skip=1)`
-   returned the first data row as column names 鈥?replaced with `readLines`).
+   returned the first data row as column names — replaced with `readLines`).
    The matrix is only ~198,620 rows x 10,535 samples, so a full scan takes
    ~10 min, not hours.
 4. **Unverified external claims to check or drop:** (a) the 2025 limma/edgeR
-   unified DTU pipeline claim (Bioconductor 3.21, April 2025) 鈥?not verified
-   (web search unavailable); 搂1 currently describes diffSplice generically
+   unified DTU pipeline claim (Bioconductor 3.21, April 2025) — not verified
+   (web search unavailable); §1 currently describes diffSplice generically
    without a date/version claim; (b) the 2025 NSCLC *KAZN* 9-isoform paper
-   (pro-apoptotic ENST00000361144.9 etc.) 鈥?could not verify existence; 搂2.7
+   (pro-apoptotic ENST00000361144.9 etc.) — could not verify existence; §2.7
    uses only locally traceable TCGA results and does not cite it; add only if
    the user can confirm the reference; (c) Baldoni et al. 2025 (NAR 53(22),
-   gkaf1305) 鈥?now cited in 搂2.3 for the catchRSEM recommendation; verify the
+   gkaf1305) — now cited in §2.3 for the catchRSEM recommendation; verify the
    DOI before submission.
 5. **Submission-type decision (v0.3 leaning):** reframe as an Application Note
    / Methods-style short paper. The statistical core (CLR + moderated *t*) is
@@ -1239,7 +1243,7 @@ negative. (c) Pseudocount sensitivity.
 6. **Zenodo DOI** pending user upload of v0.1.0 archive.
 7. **Single-cell KIRC demo** remains shelved (KAZN too weak, 89.5% zeros);
    decide before submission: replace gene or state as negative/future work.
-8. Figs 5鈥? do not yet exist; 搂2.3/2.8/2.9 numbers are all traceable to
+8. Figs 5–6 do not yet exist; §2.3/2.8/2.9 numbers are all traceable to
    `benchmarks/bench_v5_*_raw.csv`, `benchmarks/prespec_feature_rules.tsv`,
    `benchmarks/loco_validation.tsv`, `benchmarks/pseudocount_sensitivity.csv`,
    `benchmarks/negative_control_results.tsv`,
@@ -1250,7 +1254,7 @@ negative. (c) Pseudocount sensitivity.
 
 ---
 
-*Manuscript draft v0.3 鈥?generated 2026-12-16. Supersedes v0.2
+*Manuscript draft v0.3 — generated 2026-12-16. Supersedes v0.2
 (`manuscript_v0.2.md`, preserved) and v0.1 (`manuscript.md`, preserved). All
 numbers traceable to `phase3/*.tsv`, `benchmarks/*.csv|tsv`, and
 `benchmarks/PHASE2_BENCHMARK_REPORT.md`.*
