@@ -64,11 +64,18 @@ clr_transform <- function(props, floor = 1e-6) {
 #' @param floor Numeric, floor for \code{\link{clr_transform}}.
 #' @param trend Logical, use limma trend=TRUE (default TRUE, appropriate
 #'   for variance-mean dependence in log-ratios).
+#' @param design Optional model matrix (samples x p). When supplied, it
+#'   replaces the default one-factor design \code{~ groups}; the tested
+#'   coefficient is the last column (renamed \code{GroupB}), so paired or
+#'   blocking designs such as \code{model.matrix(~ patient + tissue)} are
+#'   supported. When NULL (default), the design is the two-level group
+#'   contrast, identical to all analyses reported up to v0.5.
 #' @return data.table with columns: transcript, gene, logFC (mean CLR difference),
 #'   t, P.Value, adj.P.Val, B, mean_prop_case, mean_prop_ctrl.
 #' @export
 ratio_diff_test <- function(mat, groups, gene_of_tx = NULL,
-                            pseudo = 0.01, floor = 1e-6, trend = TRUE) {
+                            pseudo = 0.01, floor = 1e-6, trend = TRUE,
+                            design = NULL) {
   groups <- as.factor(groups)
   if (nlevels(groups) != 2L) {
     stop("ratio_diff_test currently supports exactly two groups; got ",
@@ -78,22 +85,32 @@ ratio_diff_test <- function(mat, groups, gene_of_tx = NULL,
   gene_of_tx <- as.character(gene_of_tx)
   stopifnot(length(gene_of_tx) == nrow(mat))
 
+  # design matrix: default two-group contrast, or user-supplied (e.g. paired)
+  if (is.null(design)) {
+    design <- stats::model.matrix(~ groups)
+    colnames(design) <- c("Intercept", "GroupB")
+  } else {
+    design <- as.matrix(design)
+    stopifnot(nrow(design) == ncol(mat))
+    if (ncol(design) < 2L) stop("design must have at least 2 columns")
+    colnames(design)[ncol(design)] <- "GroupB"   # tested coefficient
+  }
+  test_coef <- "GroupB"
+
   # analyse each gene block independently (compositional within-gene normalisation)
   parts <- lapply(split(seq_len(nrow(mat)), gene_of_tx), function(idx) {
     sub <- mat[idx, , drop = FALSE]
     gname <- gene_of_tx[idx[1L]]
     props <- tx_proportions(sub, pseudo = pseudo)
     clr <- clr_transform(props, floor = floor)
-    design <- stats::model.matrix(~ groups)
-    colnames(design) <- c("Intercept", "GroupB")
     fit <- limma::lmFit(clr, design)
     fit <- limma::eBayes(fit, trend = trend)
-    tt <- limma::topTable(fit, coef = "GroupB", number = Inf, sort.by = "none")
+    tt <- limma::topTable(fit, coef = test_coef, number = Inf, sort.by = "none")
     data.table::data.table(
       transcript = rownames(tt),
       gene = gname,
       logFC = tt$logFC,
-      AmeanCLR = tt$Amean,
+      AmeanCLR = tt$AveExpr,
       t = tt$t,
       P.Value = tt$P.Value,
       adj.P.Val = tt$adj.P.Val,
