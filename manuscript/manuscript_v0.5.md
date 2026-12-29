@@ -186,6 +186,23 @@ null seeds \(\text{seed} \times 1000 + \{1, 2\}\)). The sample-size study
 (Section 5.3) reuses the same generator at \(n \in \{10, 15, 25, 50\}\)
 per group, five seeds per cell, under both null strategies.
 
+The head-to-head benchmark of Section 5.4 uses a related but distinct
+generator (per-gene multinomial splitting), which we document here to
+avoid protocol confusion. Each gene draws a total count from
+lognormal\(\left(\log(2 \times 10^7 / G),\, 0.5\right)\); within-gene
+isoform proportions are Dirichlet(gamma shape 2, rate 1) with
+per-sample multiplicative lognormal(0, 0.25) noise, renormalised within
+gene, and counts are drawn by multinomial splitting of the gene total.
+A single isoform per shift gene is multiplied by \(2^{\text{lfc}}\) in
+case samples with within-gene renormalization, and counts for that gene
+are redrawn. The earlier global-proportion construction (a single
+library-size multinomial over all transcripts, followed by global TPM
+normalisation) was discarded for the benchmark because within-gene
+shifts leak through the global normalisation into cross-gene
+differences; the per-gene construction keeps gene totals independent of
+usage shifts and yields exactly zero mean CLR logFC on null-gene
+transcripts. Ground-truth classes and metrics are as above; seeds 1–5.
+
 ### 2.8 Real-data analysis
 
 Four real-data analyses are reported:
@@ -543,9 +560,61 @@ inputs directly and attaches the calibration layer described above. On the
 SRP229747 divided-counts diffSplice route, the split-half null was
 calibrated (frac(p<0.05) = 0.0424; v0.4 record), confirming that the
 calibration layer is portable across the count-based and compositional
-routes. Quantitative head-to-head power/FDR tables against DEXSeq/DRIMSeq
-on a common dataset are **[pending: not yet run on the validation
-protocol]** and are not claimed here.
+routes.
+
+A controlled head-to-head benchmark compared TranscriptRatio (raw and
+calibrated arms) against limma diffSplice (divided-counts route), DEXSeq
+and DRIMSeq on identical simulations with known ground truth
+(G = 2,000 genes, 2–6 isoforms each, 50 samples in balanced 25-vs-25
+groups; 10% of genes carry a single-isoform usage shift with
+|log2FC| in {0.6, 1.0, 1.5}; per-gene multinomial splitting with
+gene-level totals and per-sample proportional noise; seeds 1–5; the
+simulation and ground-truth definitions are specified in Section 2.7).
+Ground-truth classes were primary (the shifted isoform), mate (other
+isoforms of a shifted gene, genuinely changed by within-gene
+renormalization and labelled null here) and other (transcripts of
+unshifted genes, true nulls). Median metrics across the five seeds are
+given in Table 5c.
+
+All five methods attained comparable primary power (0.975–0.995), but
+they differed sharply in false positives among true-null (other-gene)
+transcripts: the mate-aware FDR of the significant set was 0.043 for the
+calibrated TranscriptRatio arm, 0.054 for the raw arm, 0.068 for DEXSeq,
+0.100 for diffSplice and 0.121 for DRIMSeq. The split-half empirical-null
+diagnostic of the CLR + moderated-t pipeline was uniform under the null
+(median frac(p<0.05) = 0.051, range 0.050–0.053), and calibration
+reduced the mate-aware FDR without a material loss of power
+(median significant count 440 raw vs 438 calibrated). Two caveats apply.
+First, the overdispersion input to divided-counts diffSplice was a
+row-variance proxy on log-CPM because the simulation contains no
+inferential replicates; the v0.4 catchSalmon route, which uses
+quantification-derived overdispersion, remains the recommended real-data
+configuration. Second, split-half null uniformity was assessed for the
+TranscriptRatio pipeline only; the corresponding diagnostics for
+diffSplice, DEXSeq and DRIMSeq were not computed and are not claimed.
+
+Table 5c. Head-to-head benchmark on per-gene multinomial simulations
+(seeds 1–5; median across seeds). Power = fraction of shifted isoforms
+detected at BH q < 0.05; naive FDR counts mate plus other-gene false
+positives among all discoveries; mate-aware FDR counts other-gene false
+positives only.
+
+| Method | Power | Naive FDR | Mate-aware FDR | Median significant | Tested |
+|---|---|---|---|---|---|
+| TranscriptRatio (raw) | 0.985 | 0.552 | 0.054 | 440 | 8,016 |
+| TranscriptRatio (calibrated) | 0.985 | 0.550 | 0.043 | 438 | 8,016 |
+| limma diffSplice (divided counts) | 0.995 | 0.609 | 0.100 | 510 | 8,016 |
+| DEXSeq | 0.985 | 0.624 | 0.068 | 523 | 8,016 |
+| DRIMSeq | 0.975 | 0.637 | 0.121 | 537 | 7,973 |
+
+Under this ground truth a substantial share of naive false positives are
+mates whose within-gene proportions change mechanically when one isoform
+is shifted; they are true compositional consequences rather than test
+failures, which is why the mate-aware FDR is reported alongside the naive
+one. The high naive FDR of every method (0.55–0.64) reflects this
+ground-truth definition and the presence of real shift signal, not
+miscalibration per se; the discriminating metric is the other-gene
+contribution, where the calibrated CLR pipeline is lowest.
 
 ### 5.5 TCGA applications
 
