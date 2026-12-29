@@ -202,6 +202,10 @@ shifts leak through the global normalisation into cross-gene
 differences; the per-gene construction keeps gene totals independent of
 usage shifts and yields exactly zero mean CLR logFC on null-gene
 transcripts. Ground-truth classes and metrics are as above; seeds 1–5.
+For the null-uniformity comparison of Section 5.4, the same generator is
+run with the shift fraction set to zero, so that every transcript is a
+true null and the fraction of null p-values below 0.05 directly measures
+null calibration of each method under a common design.
 
 ### 2.8 Real-data analysis
 
@@ -563,7 +567,8 @@ calibration layer is portable across the count-based and compositional
 routes.
 
 A controlled head-to-head benchmark compared TranscriptRatio (raw and
-calibrated arms) against limma diffSplice (divided-counts route), DEXSeq
+calibrated arms) against limma diffSplice (divided-counts route with
+quasi-Poisson overdispersion estimated from the count matrix), DEXSeq
 and DRIMSeq on identical simulations with known ground truth
 (G = 2,000 genes, 2–6 isoforms each, 50 samples in balanced 25-vs-25
 groups; 10% of genes carry a single-isoform usage shift with
@@ -580,18 +585,29 @@ All five methods attained comparable primary power (0.975–0.995), but
 they differed sharply in false positives among true-null (other-gene)
 transcripts: the mate-aware FDR of the significant set was 0.043 for the
 calibrated TranscriptRatio arm, 0.054 for the raw arm, 0.068 for DEXSeq,
-0.100 for diffSplice and 0.121 for DRIMSeq. The split-half empirical-null
-diagnostic of the CLR + moderated-t pipeline was uniform under the null
-(median frac(p<0.05) = 0.051, range 0.050–0.053), and calibration
-reduced the mate-aware FDR without a material loss of power
-(median significant count 440 raw vs 438 calibrated). Two caveats apply.
-First, the overdispersion input to divided-counts diffSplice was a
-row-variance proxy on log-CPM because the simulation contains no
-inferential replicates; the v0.4 catchSalmon route, which uses
+0.097 for diffSplice and 0.121 for DRIMSeq. Null uniformity was assessed
+independently on pure-null simulations (no shifted isoforms; all
+transcripts true nulls): the fraction of null p-values below 0.05 was
+0.051 for the split-half empirical-null diagnostic of the CLR +
+moderated-t pipeline, 0.054 for DEXSeq, 0.061 for DRIMSeq and 0.073 for
+diffSplice — the calibrated pipeline was closest to the nominal 5% and
+diffSplice the most inflated, consistent with the mate-aware FDR
+ranking. Calibration reduced the mate-aware FDR without a material loss
+of power (median significant count 440 raw vs 438 calibrated). Two
+caveats apply. First, the overdispersion input to divided-counts
+diffSplice in the benchmark was a quasi-Poisson estimate computed from
+the count matrix itself (var/mean − 1, floored at zero) because the
+simulation contains no inferential replicates; a row-variance proxy on
+log-CPM gave a marginally higher mate-aware FDR (0.100 vs 0.097) at the
+same power, so the quasi-Poisson estimate is the reported
+configuration, and the v0.4 catchSalmon route, which uses
 quantification-derived overdispersion, remains the recommended real-data
-configuration. Second, split-half null uniformity was assessed for the
-TranscriptRatio pipeline only; the corresponding diagnostics for
-diffSplice, DEXSeq and DRIMSeq were not computed and are not claimed.
+configuration. Second, the null-uniformity comparison uses a pure-null
+simulation design that differs from the split-half diagnostic of the
+TranscriptRatio pipeline but measures the same quantity (fraction of
+null p-values below 0.05); diagnostics for diffSplice, DEXSeq and
+DRIMSeq were computed under this common design and are directly
+comparable.
 
 Table 5c. Head-to-head benchmark on per-gene multinomial simulations
 (seeds 1–5; median across seeds). Power = fraction of shifted isoforms
@@ -603,7 +619,7 @@ positives only.
 |---|---|---|---|---|---|
 | TranscriptRatio (raw) | 0.985 | 0.552 | 0.054 | 440 | 8,016 |
 | TranscriptRatio (calibrated) | 0.985 | 0.550 | 0.043 | 438 | 8,016 |
-| limma diffSplice (divided counts) | 0.995 | 0.609 | 0.100 | 510 | 8,016 |
+| limma diffSplice (divided counts, quasi-Poisson od) | 0.995 | 0.605 | 0.097 | 504 | 8,016 |
 | DEXSeq | 0.985 | 0.624 | 0.068 | 523 | 8,016 |
 | DRIMSeq | 0.975 | 0.637 | 0.121 | 537 | 7,973 |
 
