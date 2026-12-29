@@ -202,10 +202,18 @@ shifts leak through the global normalisation into cross-gene
 differences; the per-gene construction keeps gene totals independent of
 usage shifts and yields exactly zero mean CLR logFC on null-gene
 transcripts. Ground-truth classes and metrics are as above; seeds 1–5.
-For the null-uniformity comparison of Section 5.4, the same generator is
-run with the shift fraction set to zero, so that every transcript is a
-true null and the fraction of null p-values below 0.05 directly measures
-null calibration of each method under a common design.
+The earlier global-proportion construction was therefore specific to the
+benchmark; the planB simulations of Section 5.1 retain it because an
+independent audit (all ten seeds) showed no detectable leakage into the
+CLR pipeline (mean null-gene CLR logFC 0.000 in every seed; at most four
+significant transcripts among ~7,200 nulls per seed), and the two
+designs differ in additional respects (biological-variance magnitude,
+count resampling after the shift) that explain the different power
+regimes reported in Sections 5.1 and 5.4. For the null-uniformity
+comparison of Section 5.4, the per-gene generator is run with the shift
+fraction set to zero, so that every transcript is a true null and the
+fraction of null p-values below 0.05 directly measures null calibration
+of each method under a common design.
 
 ### 2.8 Real-data analysis
 
