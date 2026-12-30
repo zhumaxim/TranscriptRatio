@@ -508,10 +508,10 @@ same global pooled BH and ECDF calibration. Results (Table Y):
 | Null fraction (p < 0.05) | 0.0503 | 0.0456 |
 | Null verdict | calibrated | calibrated |
 | Null n | 504,006 | 458,844 |
-| Raw BH-significant transcripts | 32,649 | 62,893 |
-| Calibrated BH-significant transcripts | 33,074 | 64,836 |
+| Raw BH-significant transcripts | 32,893 | 62,893 |
+| Calibrated BH-significant transcripts | 33,326 | 64,836 |
 | Calibration-associated increase (tx) | +1.3% | +3.1% |
-| Genes with ≥ 1 calibrated DTU transcript | 57.4% | ≈78% |
+| Genes with ≥ 1 calibrated DTU transcript | 57.8% | 78.6% |
 
 The null fraction on the external cohort (0.0503) sits at the nominal
 5% level and is judged calibrated, reproducing the primary-cohort value
@@ -522,11 +522,36 @@ external cohort (+1.3% vs +3.1% of significant transcripts; raw and
 calibrated discovery sets overlap at Jaccard 0.987), consistent with the
 position that on an already-calibrated framework the layer's value is
 diagnostic assurance rather than power. Biological magnitude is
-comparable: 57.4% of expressed multi-isoform genes carry at least one
+comparable: 57.8% of expressed multi-isoform genes carry at least one
 calibrated DTU transcript. Cross-cohort power comparisons are not
 claimed: the paired design (123 matched patients) and the field-
 cancerization effect in lung-adjacent normals make the tumour–normal
 effect structure of the two cohorts non-identical.
+
+**Cross-cohort discovery overlap (descriptive).** To complement the
+diagnostic replication, we compared the calibrated discovery sets of the
+two cohorts at the transcript level. On the 146,866 transcripts common to
+both cohorts, the calibrated discovery sets overlap at a Jaccard index of
+0.199 (15,468 shared transcripts; 62,989 in SRP229747 and 30,053 in
+SRP432629 within the common universe; the raw-set Jaccard is 0.222).
+Effect sizes are uncorrelated across cohorts: the Pearson correlation of
+CLR logFC is 0.006 over all common transcripts and 0.026 on the shared
+calibrated-significant subset (n = 15,468), with directional concordance
+of 55.5% — at the chance level for sign agreement. At the gene level the
+overlap is considerably larger: 63.3% Jaccard on genes carrying at least
+one calibrated DTU transcript (11,067 shared genes), reflecting that both
+cohorts implicate a similar set of multi-isoform genes while identifying
+largely different transcripts within them. These values are descriptive
+only: the cohorts differ in sample design (paired vs unpaired),
+tissue-control characteristics (field cancerization in lung-adjacent
+normals), and sequencing batch, so they are not interpreted as estimates
+of DTU prevalence, power, or effect magnitude. The low transcript-level
+overlap despite gene-level agreement is consistent with the position that
+the diagnostic and calibration layer transfer across cohorts while the
+transcript-level discovery sets do not: transferability of the null
+calibration does not imply transferability of which individual
+transcripts are called significant, and we therefore do not claim
+discovery-set generalisability across cohorts.
 
 ### 5.3 Sample-size dependence of shared and cross-fitted strategies
 
