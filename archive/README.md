@@ -4,8 +4,6 @@ These are validation-record outputs and interim analysis artifacts from
 earlier development stages of TranscriptRatio. They are **not part of
 the v1.0.0 release**; they are kept for traceability only.
 
-- `manuscripts/` — interim manuscript drafts (v0.1–v0.5 lineage),
-  superseded by the final manuscript (`submission/manuscript.md`).
 - `benchmarks/` — Phase-2 simulation benchmarks (v3/v4/v5 simulators),
   diffSplice column-selection diagnostics, negative-control experiments,
   pre-specified LOCO survival validation, pseudocount sensitivity.
@@ -20,7 +18,6 @@ scripts, see Supplementary Methods SM4 of the manuscript),
 `DESCRIPTION`, `NAMESPACE`, `README.md`, `LICENSE`, `submission/`.
 
 Per-transcript and per-seed numeric products referenced by the
-Supplementary Material (prefixed `planB_`, `planC_`, `planD_`,
-`planE_`, `planG_`, `rsem_sens_`) are retained in the Zenodo archive
-and under the analysis working directories; they keep their internal
-file names for consistency with the Zenodo record.
+Supplementary Material are retained in the Zenodo archive and under
+the analysis working directories; they keep their internal file names
+for consistency with the Zenodo record.
