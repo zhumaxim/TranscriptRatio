@@ -1,0 +1,10 @@
+^archive$
+^submission$
+^manuscript$
+^check_tmp$
+^\.\.Rcheck$
+^\.trash$
+^\.gitignore$
+^output_.*\.png$
+^.*\.Rcheck$
+^.*\.tar\.gz$

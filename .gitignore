@@ -46,3 +46,5 @@ desktop.ini
 .env
 credentials*
 gh_token*
+check_tmp/
+submission/*_old_draft.md

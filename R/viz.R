@@ -3,6 +3,9 @@
 #' @name viz
 NULL
 
+# ggplot2 NSE column bindings (standard .data pronoun usage)
+utils::globalVariables(c(".data"))
+
 #' Waterfall plot of transcript ratios across samples (grouped/ordered).
 #'
 #' @param mat Numeric matrix, transcripts x samples (one gene).
@@ -18,8 +21,9 @@ plot_ratio_waterfall <- function(mat, groups, order_by = NULL) {
   df$sample <- factor(rownames(df), levels = rownames(df))
   df$group <- factor(groups[match(rownames(df), colnames(mat))])
   long <- tidyr_like_pivot(df)
-  ggplot2::ggplot(long, ggplot2::aes(x = sample, y = value,
-                                     fill = transcript)) +
+  ggplot2::ggplot(long, ggplot2::aes(x = .data[["sample"]],
+                                     y = .data[["value"]],
+                                     fill = .data[["transcript"]])) +
     ggplot2::geom_area(position = "stack") +
     ggplot2::facet_grid(~ .data$group, scales = "free_x",
                         space = "free_x") +
@@ -53,7 +57,9 @@ plot_cluster_heatmap <- function(cl) {
   cm <- cm[o, o, drop = FALSE]
   df <- as.data.frame(as.table(cm))
   names(df) <- c("tx1", "tx2", "r")
-  ggplot2::ggplot(df, ggplot2::aes(x = tx1, y = tx2, fill = r)) +
+  ggplot2::ggplot(df, ggplot2::aes(x = .data[["tx1"]],
+                                   y = .data[["tx2"]],
+                                   fill = .data[["r"]])) +
     ggplot2::geom_tile() +
     ggplot2::scale_fill_gradient2(limits = c(-1, 1),
                                   low = "#2166AC", mid = "white",
