@@ -9,8 +9,6 @@ the v1.0.0 release**; they are kept for traceability only.
   pre-specified LOCO survival validation, pseudocount sensitivity.
 - `phase3/` — Phase-3 pan-cancer ratio-reprogramming pipeline scripts
   and summary tables (KAZN case study).
-- `root_scratch/` — early standalone analysis scripts and target
-  transcript-ID lists kept at the repository root during development.
 
 Release content lives at the repository root: `R/`, `tests/`,
 `vignettes/`, `data/`, `scripts/validation/` (release validation
