@@ -92,7 +92,9 @@ diagnostic returned 0.054.
 This repository hosts the TranscriptRatio package. The version
 corresponding to the manuscript is the **final submission version**
 (release tag **v1.0.0**), archived at Zenodo DOI `10.5281/zenodo.XXXXXXX`
-[DOI assigned upon acceptance]. Validation scripts are under
+[DOI assigned upon acceptance]. The submission files are under
+`submission/` (`manuscript.md`, `Supplementary_Material.md`,
+`figure1.tif`, `cover_letter.md`). Validation scripts are under
 `scripts/validation/` (see Supplementary Methods SM4 of the manuscript).
 Earlier validation-record outputs (Phase-2/3 benchmark and pan-cancer
 artifacts, interim manuscript drafts) are kept under `archive/` for

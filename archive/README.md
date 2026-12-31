@@ -5,8 +5,7 @@ earlier development stages of TranscriptRatio. They are **not part of
 the v1.0.0 release**; they are kept for traceability only.
 
 - `manuscripts/` — interim manuscript drafts (v0.1–v0.5 lineage),
-  superseded by the final manuscript (`manuscript3.md`, maintained
-  separately at `D:\maxim\TranscriptRatio_md\`).
+  superseded by the final manuscript (`submission/manuscript.md`).
 - `benchmarks/` — Phase-2 simulation benchmarks (v3/v4/v5 simulators),
   diffSplice column-selection diagnostics, negative-control experiments,
   pre-specified LOCO survival validation, pseudocount sensitivity.
