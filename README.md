@@ -87,24 +87,43 @@ fixed property of a framework — on SRP229747 satuRn's null was inflated
 (`frac < 0.05` = 0.077), while on an independent dataset the same
 diagnostic returned 0.054.
 
+## Version and archive
+
+This repository hosts the TranscriptRatio package. The version
+corresponding to the manuscript is **v1.0.0** (commit `dd0f09a`),
+archived at Zenodo DOI `10.5281/zenodo.XXXXXXX` [DOI assigned upon
+acceptance]. Validation scripts are under `scripts/validation/` (see
+Supplementary Methods SM4 of the manuscript). Earlier validation-record
+outputs (Phase-2/3 benchmark and pan-cancer artifacts, interim
+manuscript drafts) are kept under `archive/` for traceability and are
+**not** part of the v1.0.0 release; per-transcript/per-seed numeric
+products referenced by the Supplementary Material are retained in the
+Zenodo archive and keep their internal file names.
+
 ## Status
 
-**v0.0.9000 (prototype).** Core pipeline validated end-to-end:
+**v1.0.0.** Core pipeline validated end-to-end:
 
-- **Benchmark (Phase 2):** simulation benchmark vs edgeR-QLF, DESeq2,
-  DRIMSeq, DEXSeq across active / passive / null transcript classes
-  (`benchmarks/sim_benchmark_v4.R`, report in
-  `benchmarks/PHASE2_BENCHMARK_REPORT.md`). Ratio testing attains high
-  power on actively-switched transcripts while controlling the false-discovery
-  rate on null genes.
-- **Pan-cancer application (Phase 3):** TCGA Tumor-vs-Normal ratio tests
-  across 18 cancer types for 11 multi-transcript genes (KAZN case study).
-  KAZN shows 85–100 % transcript reprogramming in kidney (KIRC/KIRP/KICH)
-  and lung (LUAD/LUSC) cohorts; a ratio-vs-total-expression contrast confirms
-  the signal is proportion-driven, not total-expression-driven
-  (`phase3/p3_step*.R`).
-
-API may still change before the first CRAN-oriented release.
+- **Method validation (experiments A–G):** real-data pilot, known-truth
+  simulation (clean + mis-specification arms), sample-size gradient with
+  shared/crossfit null strategies, genome-wide compositional DTU
+  (SRP229747), quantification-method sensitivity (Salmon vs RSEM),
+  external replication (SRP432629, paired design), and head-to-head
+  benchmark against diffSplice/DEXSeq/DRIMSeq. Release scripts under
+  `scripts/validation/`; results and decision rules in the manuscript
+  Supplementary Material (SM1–SM4, Tables S1–S21).
+- **Benchmark (Phase 2, archived):** simulation benchmark vs edgeR-QLF,
+  DESeq2, DRIMSeq, DEXSeq across active / passive / null transcript
+  classes (`archive/benchmarks/`, report in
+  `archive/benchmarks/PHASE2_BENCHMARK_REPORT.md`). Ratio testing attains
+  high power on actively-switched transcripts while controlling the
+  false-discovery rate on null genes.
+- **Pan-cancer application (Phase 3, archived):** TCGA Tumor-vs-Normal
+  ratio tests across 18 cancer types for 11 multi-transcript genes (KAZN
+  case study; `archive/phase3/`). KAZN shows 85–100 % transcript
+  reprogramming in kidney (KIRC/KIRP/KICH) and lung (LUAD/LUSC) cohorts;
+  a ratio-vs-total-expression contrast confirms the signal is
+  proportion-driven, not total-expression-driven.
 
 ## Data sources
 
