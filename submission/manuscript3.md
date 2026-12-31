@@ -193,7 +193,7 @@ Wall-clock on the validation machine (Intel workstation, 64 GB RAM, R 4.6.1, lim
 
 An earlier figure of "approximately 16 min" referred to the pilot scale (≈3,000 multi-isoform genes / 22,324 transcripts), not the genome-wide run; the genome-wide observed contrast alone is the 57–60 min step above. The 16 min value is a scale-consistent reconstruction (block ratio ≈1:6.6 against the 57–60 min genome-wide observed contrast) rather than a directly logged measurement: the pilot script was not instrumented for timing, and no pilot wall-clock was recorded in the validation report. It is reported here only to explain the origin of the earlier figure and should not be read as a measured benchmark.
 
-The package is released on GitHub (<https://github.com/zhumaxim/TranscriptRatio>) under version tag v1.0.0 (latest validated commit a68ed63), with a Zenodo archive at DOI [TODO: assign upon acceptance; replace with the actual DOI once assigned].
+The package is released on GitHub (<https://github.com/zhumaxim/TranscriptRatio>) under version tag v1.0.0, with a Zenodo archive at DOI [TODO: assign upon acceptance; replace with the actual DOI once assigned].
 
 ## 5. Results
 
@@ -412,7 +412,7 @@ TranscriptRatio integrates compositional transcript-usage analysis with empirica
 
 ## Availability
 
-The package is available at <https://github.com/zhumaxim/TranscriptRatio> (current version tag v1.0.0, latest validated commit a68ed63). Zenodo DOI [TODO: assign upon acceptance]. The simulation and validation scripts, random seeds, software versions and output locations are recorded in the Supplementary Material (Supplementary Methods SM4) and in the Zenodo archive.
+The package is available at <https://github.com/zhumaxim/TranscriptRatio> (current version tag v1.0.0). Zenodo DOI [TODO: assign upon acceptance]. The simulation and validation scripts, random seeds, software versions and output locations are recorded in the Supplementary Material (Supplementary Methods SM4) and in the Zenodo archive.
 
 ## References
 

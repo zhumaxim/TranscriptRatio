@@ -90,15 +90,15 @@ diagnostic returned 0.054.
 ## Version and archive
 
 This repository hosts the TranscriptRatio package. The version
-corresponding to the manuscript is **v1.0.0** (commit `ff7a6fc`),
-archived at Zenodo DOI `10.5281/zenodo.XXXXXXX` [DOI assigned upon
-acceptance]. Validation scripts are under `scripts/validation/` (see
-Supplementary Methods SM4 of the manuscript). Earlier validation-record
-outputs (Phase-2/3 benchmark and pan-cancer artifacts, interim
-manuscript drafts) are kept under `archive/` for traceability and are
-**not** part of the v1.0.0 release; per-transcript/per-seed numeric
-products referenced by the Supplementary Material are retained in the
-Zenodo archive and keep their internal file names.
+corresponding to the manuscript is the **final submission version**
+(release tag **v1.0.0**), archived at Zenodo DOI `10.5281/zenodo.XXXXXXX`
+[DOI assigned upon acceptance]. Validation scripts are under
+`scripts/validation/` (see Supplementary Methods SM4 of the manuscript).
+Earlier validation-record outputs (Phase-2/3 benchmark and pan-cancer
+artifacts, interim manuscript drafts) are kept under `archive/` for
+traceability and are **not** part of the v1.0.0 release; per-transcript/
+per-seed numeric products referenced by the Supplementary Material are
+retained in the Zenodo archive and keep their internal file names.
 
 ## Status
 
