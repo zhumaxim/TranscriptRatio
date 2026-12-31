@@ -90,7 +90,7 @@ diagnostic returned 0.054.
 ## Version and archive
 
 This repository hosts the TranscriptRatio package. The version
-corresponding to the manuscript is **v1.0.0** (commit `dd0f09a`),
+corresponding to the manuscript is **v1.0.0** (commit `ff7a6fc`),
 archived at Zenodo DOI `10.5281/zenodo.XXXXXXX` [DOI assigned upon
 acceptance]. Validation scripts are under `scripts/validation/` (see
 Supplementary Methods SM4 of the manuscript). Earlier validation-record
